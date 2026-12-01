@@ -1,1 +1,127 @@
-﻿
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: rss_db
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rss_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rss_password}
+      POSTGRES_DB: ${POSTGRES_DB:-rss_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rss_user} -d ${POSTGRES_DB:-rss_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: rss_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    image: postgres:16-alpine
+    container_name: rss_migrate
+    env_file:
+      - .env
+    volumes:
+      - ./backend/migrations:/migrations:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        PG_USER="${POSTGRES_USER:-rss_user}"
+        PG_PASS="${POSTGRES_PASSWORD:-rss_password}"
+        PG_DB="${POSTGRES_DB:-rss_db}"
+        export PGPASSWORD="$$PG_PASS"
+
+        psql -h db -U "$$PG_USER" -d "$$PG_DB" -v ON_ERROR_STOP=1 -c "
+          CREATE TABLE IF NOT EXISTS schema_migrations (
+            filename TEXT PRIMARY KEY,
+            applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+        "
+
+        for f in /migrations/*.sql; do
+          [ -e "$$f" ] || continue
+          name=$$(basename "$$f")
+          applied=$$(psql -h db -U "$$PG_USER" -d "$$PG_DB" -tAc \
+            "SELECT 1 FROM schema_migrations WHERE filename = '$$name'")
+
+          if [ "$$applied" = "1" ]; then
+            echo "Skip (already applied): $$name"
+          else
+            echo "Applying: $$name"
+            psql -h db -U "$$PG_USER" -d "$$PG_DB" -v ON_ERROR_STOP=1 --single-transaction -f "$$f"
+            psql -h db -U "$$PG_USER" -d "$$PG_DB" -v ON_ERROR_STOP=1 -c \
+              "INSERT INTO schema_migrations (filename) VALUES ('$$name');"
+          fi
+        done
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: rss_backend
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    command: >
+      sh -c "if [ -f alembic.ini ]; then alembic upgrade head; fi &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: rss_worker
+    env_file:
+      - .env
+    command: python -c "import time; print('Worker placeholder running...'); [time.sleep(30) for _ in iter(int, 1)]"
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: rss_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  redisdata:
