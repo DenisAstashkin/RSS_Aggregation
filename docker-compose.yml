@@ -102,7 +102,8 @@ services:
     container_name: rss_worker
     env_file:
       - .env
-    command: python -c "import time; print('Worker placeholder running...'); [time.sleep(30) for _ in iter(int, 1)]"
+    command: python -m app.worker
+    restart: unless-stopped
     environment:
       PYTHONPATH: /app
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
