@@ -7,4 +7,4 @@ services:
   worker:
     volumes:
       - ./backend:/app
-    command: python -c "import time; print('Worker dev loop'); [time.sleep(30) for _ in iter(int, 1)]"
+    command: python -m app.worker
