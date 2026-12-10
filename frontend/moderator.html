@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Главная лента - Режим модератора</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/feed.css">
+    <link rel="stylesheet" href="css/moderator.css">
+    <link rel="stylesheet" href="css/header.css">
+</head>
+<body>
+<div class="page-wrapper">
+    <header class="site-header">
+        <a class="brand" href="index.html">
+            <img src="assets/icons/logo.svg" alt="">
+            <span>Университетский новостной агрегатор</span>
+        </a>
+        <form class="search" role="search">
+            <img class="icon" src="assets/icons/search.svg" alt="">
+            <input type="text" name="q" aria-label="Поиск по новостям" placeholder="Поиск по заголовкам и тексту...">
+            <button type="reset" aria-label="Очистить поиск"><img class="icon" src="assets/icons/close.svg" alt=""></button>
+        </form>
+        <div class="header-actions">
+            <a class="admin-button" href="blacklist.html">
+                <img class="icon" src="assets/icons/Overlay.svg" alt="">
+                Админ-панель
+            </a>
+            <div class="user-profile">
+                <span class="avatar">АС</span>
+                <div class="user-info">
+                    <strong>Анна Смирнова</strong>
+                    <small>Модератор</small>
+                </div>
+                <button class="logout-btn" aria-label="Выйти">
+                    <img class="icon" src="assets/icons/logout.svg" alt="Выйти">
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="layout-grid feed-layout">
+        <!-- Боковая панель фильтров -->
+        <aside class="filters" aria-label="Фильтры новостей">
+            <form class="filter-form">
+                <h2 class="filter-heading">РАЗДЕЛ ЛЕНТЫ</h2>
+                <div class="content-types">
+                    <label class="type-option active"><input type="radio" name="type" value="all" checked><span>Все новости</span><span class="count">128</span></label>
+                    <label class="type-option"><input type="radio" name="type" value="university"><span>Новости университета</span><span class="count badge">Вуз</span></label>
+                    <label class="type-option"><input type="radio" name="type" value="external"><span>Внешние источники</span><span class="count">94</span></label>
+                </div>
+                
+                <h2 class="filter-heading source-heading">ИСТОЧНИКИ (RSS)</h2>
+                <div class="source-list">
+                    <label class="source-option"><input type="checkbox" checked><span class="source-icon">М</span><span>Минобрнауки РФ</span><span class="count">32</span></label>
+                    <label class="source-option"><input type="checkbox" checked><span class="source-icon">Н</span><span>Наука.рф</span><span class="count">24</span></label>
+                    <label class="source-option"><input type="checkbox"><span class="source-icon">Р</span><span>РИА Новости: Наука</span><span class="count">19</span></label>
+                    <label class="source-option"><input type="checkbox"><span class="source-icon">Х</span><span>Хабр: Разработка</span><span class="count">12</span></label>
+                    <label class="source-option"><input type="checkbox"><span class="source-icon">В</span><span>Вестник факультета</span><span class="count">7</span></label>
+                </div>
+                <button class="reset-filters" type="reset">Сбросить фильтры</button>
+            </form>
+        </aside>
+
+        <!-- Лента новостей -->
+        <section class="feed" aria-label="Лента новостей модератора">
+            <!-- Панель модератора -->
+            <div class="moderator-bar">
+                <div class="moderator-status">
+                    <span class="status-dot"></span>
+                    Режим модератора активен: вы можете скрывать новости из общей ленты или редактировать публикации вуза
+                </div>
+                <div class="moderator-actions">
+                    <a href="blacklist.html" class="hidden-news-link">Скрытые новости<br>(14)</a>
+                    <a href="editor.html" class="create-post-btn">Создать пост</a>
+                </div>
+            </div>
+
+            <!-- Панель управления лентой -->
+            <div class="toolbar">
+                
+<label class="sort">
+    <select aria-label="Сортировка">
+        <option>Сначала новые</option>
+        <option>Сначала старые</option>
+    </select>
+
+    <img
+        class="sort-arrow"
+        src="assets/icons/down.svg"
+        alt=""
+    >
+</label>
+
+                
+                <div class="periods" role="group" aria-label="Период публикации">
+                    <label><input type="radio" name="period">За сегодня</label>
+                    <label class="active"><input type="radio" name="period" checked>За неделю</label>
+                    <label><input type="radio" name="period">За месяц</label>
+                </div>
+                
+<div class="view-options" role="group" aria-label="Вид ленты">
+
+    <!-- Режим сетки -->
+    <label title="Сетка" class="active">
+        <input type="radio" name="view" checked>
+        <img
+            class="icon"
+            src="assets/icons/Overlay.svg"
+            alt="Сетка"
+        >
+    </label>
+
+    <!-- Режим списка -->
+    <label title="Список">
+        <input type="radio" name="view">
+        <img
+            class="icon"
+            src="assets/icons/Container.svg"
+            alt="Список"
+        >
+    </label>
+
+</div>
+
+            </div>
+
+            <!-- Сетка карточек -->
+            <div class="news-grid">
+                <!-- Карточка 1 (Новость университета - Редактирование) -->
+                <article class="news-card admin-card">
+                    <div class="news-cover placeholder-bg">
+                        <div class="admin-overlay">
+                            <button class="btn-edit"><img src="assets/icons/edit.svg" alt="">Редактировать</button>
+                            <button class="btn-hide-icon" title="Скрыть"><img src="assets/icons/eye-off-red.svg" alt=""></button>
+                        </div>
+                        <span class="cover-text">Обложка публикации (16:9)</span>
+                    </div>
+                    <div class="news-body">
+                        <div class="news-meta">
+                            <span class="source-badge university">Новости университета</span>
+                            <span class="news-date">Сегодня, 14:20</span>
+                        </div>
+                        <h2 class="news-title">Университет открыл набор в магистратуру по искусственному интеллекту на 2027 год</h2>
+                        <p class="news-description">Приём документов стартует 15 января. Для абитуриентов подготовлено 40 бюджетных мест по направлению...</p>
+                        <div class="news-footer">
+                            <span class="footer-source">RSS-источник</span>
+                            <a href="#" class="footer-link">Источник ↗</a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Карточка 2 (Внешняя - Скрыть) -->
+                <article class="news-card admin-card">
+                    <div class="news-cover placeholder-bg">
+                        <div class="admin-overlay">
+                            <button class="btn-hide"><img src="assets/icons/eye-off-red.svg" alt="">Скрыть</button>
+                        </div>
+                        <span class="cover-text">Изображение из RSS (16:9)</span>
+                    </div>
+                    <div class="news-body">
+                        <div class="news-meta">
+                            <span class="source-badge">Минобрнауки РФ</span>
+                            <span class="news-date">Сегодня, 12:05</span>
+                        </div>
+                        <h2 class="news-title">Утверждены новые правила назначения повышенных стипендий</h2>
+                        <p class="news-description">Изменения коснутся учёта публикаций в рецензируемых научных изданиях и побед в олимпиадах...</p>
+                        <div class="news-footer">
+                            <span class="footer-source">RSS-источник</span>
+                            <a href="#" class="footer-link">Источник ↗</a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Карточка 3 (Текстовая - Скрыть) -->
+                <article class="news-card text-card admin-card">
+                    <div class="admin-overlay top-right">
+                        <button class="btn-hide"><img src="assets/icons/eye-off-red.svg" alt="">Скрыть</button>
+                    </div>
+                    <div class="news-body">
+                        <div class="news-meta">
+                            <span class="source-badge">Наука.рф</span>
+                            <span class="news-date">Сегодня, 10:40</span>
+                        </div>
+                        <h2 class="news-title">Российские учёные представили новый алгоритм сжатия спутниковых снимков</h2>
+                        <p class="news-description">Разработка позволяет передавать данные дистанционного зондирования Земли в три раза быстрее без потери точности при обработке...</p>
+                        <div class="news-footer">
+                            <span class="footer-source">RSS-источник</span>
+                            <a href="#" class="footer-link">Источник ↗</a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Карточка 4 (Новость университета - Редактирование) -->
+                <article class="news-card admin-card">
+                    <div class="news-cover placeholder-bg">
+                        <div class="admin-overlay">
+                            <button class="btn-edit"><img src="assets/icons/edit.svg" alt="">Редактировать</button>
+                            <button class="btn-hide-icon" title="Скрыть"><img src="assets/icons/eye-off-red.svg" alt=""></button>
+                        </div>
+                    </div>
+                    <div class="news-body">
+                        <div class="news-meta">
+                            <span class="source-badge university">Новости университета</span>
+                            <span class="news-date">Вчера, 17:15</span>
+                        </div>
+                        <h2 class="news-title">Расписание пересдач и работы экзаменационных комиссий в осеннем семестре</h2>
+                        <p class="news-description">Опубликован актуальный график консультаций и ликвидации академических задолженностей по всем институтам и факультетам...</p>
+                    </div>
+                </article>
+
+                <!-- Карточка 5 (Внешняя - Скрыть) -->
+                <article class="news-card admin-card">
+                    <div class="news-cover placeholder-bg">
+                        <div class="admin-overlay">
+                            <button class="btn-hide"><img src="assets/icons/eye-off-red.svg" alt="">Скрыть</button>
+                        </div>
+                        <span class="cover-text">Изображение из RSS (16:9)</span>
+                    </div>
+                    <div class="news-body">
+                        <div class="news-meta">
+                            <span class="source-badge">Хабр: Разработка</span>
+                            <span class="news-date">Вчера, 15:30</span>
+                        </div>
+                        <h2 class="news-title">Архитектура современных агрегаторов данных: как бороться с дублями</h2>
+                        <p class="news-description">Разбираем хеширование контента, нормализацию XML-лент и оптимизацию фоновых воркеров...</p>
+                        <div class="news-footer">
+                            <span class="footer-source">RSS-источник</span>
+                            <a href="#" class="footer-link">Источник ↗</a>
+                        </div>
+                    </div>
+                </article>
+                
+                <!-- Карточка 6 (Внешняя - Скрыть) -->
+                <article class="news-card admin-card">
+                    <div class="news-cover placeholder-bg">
+                        <div class="admin-overlay">
+                            <button class="btn-hide"><img src="assets/icons/eye-off-red.svg" alt="">Скрыть</button>
+                        </div>
+                        <span class="cover-text">Изображение из RSS (16:9)</span>
+                    </div>
+                    <div class="news-body">
+                        <div class="news-meta">
+                            <span class="source-badge">РИА Новости: Наука</span>
+                            <span class="news-date">29 ноя, 18:10</span>
+                        </div>
+                        <h2 class="news-title">Запущена цифровая платформа для поиска научных стажировок в лабораториях</h2>
+                        <p class="news-description">Сервис объединил более 150 исследовательских центров...</p>
+                        <div class="news-footer">
+                            <span class="footer-source">RSS-источник</span>
+                            <a href="#" class="footer-link">Источник ↗</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+</div>
+<script src="js/navigation.js" defer></script>
+<script src="js/moderator.js" defer></script>
+</body>
+</html>

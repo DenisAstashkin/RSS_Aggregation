@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход в панель управления</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/login.css">
+</head>
+<body>
+  <main class="layout-grid auth-page">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <header class="auth-header">
+        <div class="auth-logo"><img src="assets/icons/auth-rss.svg" alt=""></div>
+        <h1 id="auth-title">Вход в панель управления</h1>
+        <p>Доступ для редакторов и модераторов ленты</p>
+      </header>
+      <form class="auth-form">
+        <div class="auth-field">
+          <label for="login">Логин или корпоративный Email</label>
+          <input id="login" type="text" autocomplete="username" placeholder="name@university.ru" required>
+        </div>
+        <div class="auth-field">
+          <label for="password">Пароль</label>
+          <div class="auth-password">
+            <input id="password" type="password" autocomplete="current-password" required>
+            <button class="auth-eye" type="button" aria-label="Показать или скрыть пароль"><img src="assets/icons/auth-eye.svg" alt=""></button>
+          </div>
+        </div>
+        <div class="auth-options">
+          <label class="auth-remember"><input type="checkbox" checked>Запомнить меня</label>
+          <a href="#" class="auth-forgot">Забыли пароль?</a>
+        </div>
+        <button class="auth-button auth-primary" type="button">Войти</button>
+      </form>
+      <div class="auth-divider"><span>или</span></div>
+      <button class="auth-button auth-sso" type="button"><img src="assets/icons/auth-lock.svg" alt="">Войти через единый аккаунт вуза (SSO)</button>
+      <footer class="auth-footer"><a href="index.html"><img src="assets/icons/auth-back.svg" alt="">Вернуться к ленте новостей</a></footer>
+    </section>
+  </main>
+  
+  <script src="js/login.js"></script>
+<script src="js/navigation.js" defer></script>
+</body>
+</html>

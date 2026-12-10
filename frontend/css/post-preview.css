@@ -1,0 +1,60 @@
+/* Модальное окно просмотра собственной публикации университета */
+.post-preview-page { min-width: 320px; overflow: hidden; }
+.post-demo-feed { min-height: 100vh; padding: 28px 40px; background: #eef2f6; }
+.post-demo-header { display: flex; align-items: center; gap: 12px; color: var(--color-text-secondary); }
+.post-demo-content { max-width: 900px; margin: 70px auto; padding: 36px; background: var(--color-white); border: 1px solid var(--color-border); border-radius: 14px; }
+.post-demo-content h1 { font-size: 30px; }
+.post-demo-content p { color: var(--color-text-secondary); }
+.post-demo-label { color: var(--color-primary); font-weight: 600; }
+.post-preview-overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.58); }
+.post-preview-modal { position: relative; display: flex; flex-direction: column; width: min(760px, 100%); max-height: 85vh; overflow: hidden; background: var(--color-white); border: 1px solid var(--color-border); box-shadow: 0 24px 70px rgba(0,0,0,.28); }
+.post-preview-header { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 32px; border-bottom: 1px solid var(--color-border); }
+.post-preview-meta, .post-preview-header-actions { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.post-preview-meta time { color: var(--color-text-muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.post-university-badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; color: var(--color-primary); background: var(--color-primary-light); border-radius: 22px; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.post-university-badge span { width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+.post-preview-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 8px 14px; color: var(--color-text); background: var(--color-white); border: 1px solid var(--color-border); border-radius: 9px; font-size: 14px; font-weight: 500; text-decoration: none; transition: background .16s ease, border-color .16s ease, transform .16s ease; }
+.post-preview-button:hover { background: #f3f6fa; border-color: rgba(10,13,18,.18); }
+.post-preview-button:active { transform: translateY(1px); }
+.post-preview-button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.post-preview-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.post-preview-button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.post-close-icon { width: 40px; min-width: 40px; padding: 0; }
+.post-close-icon svg { width: 17px; height: 17px; }
+.post-preview-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.post-preview-content { padding: 42px 50px 38px; }
+.post-preview-content > h1 { margin: 0 0 22px; font-size: 30px; line-height: 1.27; letter-spacing: -.035em; font-weight: 700; }
+.post-author { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--color-border); }
+.post-author-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; color: var(--color-primary); background: var(--color-primary-light); border-radius: 50%; font-size: 12px; font-weight: 700; }
+.post-author strong, .post-author span:not(.post-author-avatar) { display: block; }
+.post-author strong { font-size: 13px; font-weight: 600; }
+.post-author div > span { margin-top: 3px; color: var(--color-text-muted); font-size: 12px; }
+.post-preview-cover { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 664 / 280; overflow: hidden; border-radius: 13px; background: #eaf0f6; color: var(--color-text-muted); }
+.post-preview-cover span { font-size: 14px; text-align: center; }
+.post-article-body { margin-top: 26px; color: var(--color-text-secondary); font-size: 16px; line-height: 1.78; }
+.post-article-body p { margin: 0 0 22px; }
+.post-article-body strong { color: var(--color-text); font-weight: 600; }
+.post-article-body h2 { margin: 26px 0 14px; color: var(--color-text); font-size: 21px; line-height: 1.35; }
+.post-article-body ul { margin: 0 0 20px; padding-left: 22px; }
+.post-article-body li { padding-left: 2px; margin: 0 0 9px; }
+.post-article-body blockquote { margin: 20px 0 18px; padding: 16px 20px; color: var(--color-text); background: #f8fafc; border-left: 4px solid var(--color-primary); font-size: 15px; line-height: 1.65; }
+.post-preview-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; padding: 14px 50px; background: #fbfcfd; border-top: 1px solid var(--color-border); }
+.post-official-note { color: var(--color-text-muted); font-size: 12px; }
+.post-preview-footer-actions { display: flex; align-items: center; gap: 10px; }
+.post-preview-toast { position: absolute; right: 24px; bottom: 88px; padding: 10px 14px; color: var(--color-white); background: #17212f; border-radius: 8px; opacity: 0; pointer-events: none; transform: translateY(6px); transition: .2s ease; }
+.post-preview-toast.is-visible { opacity: 1; transform: translateY(0); }
+.post-preview-overlay.is-closed { display: none; }
+@media (max-width: 640px) {
+  .post-preview-overlay { padding: 0; }
+  .post-preview-modal { width: 100%; max-height: 100vh; height: 100vh; }
+  .post-preview-header { flex-wrap: wrap; padding: 12px 16px; }
+  .post-preview-meta, .post-preview-header-actions { gap: 8px; }
+  .post-copy-button { min-height: 36px; padding: 7px 9px; font-size: 12px; }
+  .post-copy-button svg { width: 15px; }
+  .post-preview-content { padding: 28px 20px; }
+  .post-preview-content > h1 { font-size: 24px; }
+  .post-article-body { font-size: 15px; }
+  .post-preview-footer { align-items: flex-start; flex-direction: column; padding: 12px 16px; }
+  .post-preview-footer-actions { width: 100%; justify-content: flex-end; }
+  .post-copy-footer { font-size: 12px; }
+}

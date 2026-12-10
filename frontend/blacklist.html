@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Скрытые новости (Черный список)</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/blacklist.css">
+    <link rel="stylesheet" href="css/admin-menu.css">
+    <link rel="stylesheet" href="css/header.css">
+</head>
+<body>
+<div class="page-wrapper">
+    <header class="site-header">
+        <a class="brand" href="index.html">
+            <img src="assets/icons/logo.svg" alt="Логотип" width="32" height="32">
+            <span>Университетский новостной агрегатор</span>
+        </a>
+        
+        <form class="search" role="search">
+            <img class="icon" src="assets/icons/search.svg" alt="">
+            <input type="text" name="q" aria-label="Поиск по новостям" placeholder="Поиск по заголовкам и тексту...">
+            <button type="reset" aria-label="Очистить поиск"><img class="icon" src="assets/icons/close.svg" alt=""></button>
+        </form>
+
+        <div class="header-actions">
+            <a class="admin-button" href="blacklist.html">
+                <img class="icon" src="assets/icons/Overlay.svg" alt="">
+                Админ-панель
+            </a>
+            <div class="user-profile">
+                <span class="avatar">АС</span>
+                <div class="user-info">
+                    <strong>Анна Смирнова</strong>
+                    <small>Модератор</small>
+                </div>
+                <button class="logout-btn" aria-label="Выйти">
+                    <img class="icon" src="assets/icons/logout.svg" alt="Выйти" width="18" height="18">
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="layout-grid admin-layout">
+        <!-- Боковая панель -->
+        <aside class="admin-sidebar">
+        <nav aria-label="Разделы админ-панели">
+            <p class="admin-nav-heading">Управление</p>
+            <a href="sources.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#rss"></use></svg> RSS-источники</a>
+            <a href="posts.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#post"></use></svg> Собственные посты</a>
+            <a href="blacklist.html" aria-current="page"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#hidden"></use></svg> Скрытые новости (Чёрный список)</a>
+        </nav>
+        <a class="admin-back" href="index.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#arrow-left"></use></svg> К публичной ленте</a>
+    </aside>
+
+        <!-- Контентная часть -->
+        <section class="admin-content admin-main">
+            <nav class="breadcrumbs" aria-label="Хлебные крошки">
+                <a href="#">Админ-панель</a> / <span>Модерация</span>
+            </nav>
+            
+            <div class="page-header">
+                <h1>Скрытые новости (Черный список)</h1>
+                <p class="subtitle">Управление материалами, скрытыми модераторами из публичной новостной ленты.</p>
+            </div>
+
+            <!-- Баннер-предупреждение -->
+            <div class="info-banner">
+                <div class="banner-icon">
+                    <img src="assets/icons/shield.svg" alt="Защита">
+                </div>
+                <div class="banner-text">
+                    <h3>Защита от повторного появления новостей</h3>
+                    <p>Скрытые материалы сохраняются в черном списке и не появляются повторно при автоматическом или ручном обновлении RSS-лент. Вернуть новость в публичную ленту можно вручную.</p>
+                </div>
+            </div>
+
+            <!-- Основной блок с таблицей -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h2>Скрытые материалы <span class="badge-count">6</span></h2>
+                    <span class="total-hidden">Всего скрыто: 6 новостей</span>
+                </div>
+
+                <div class="table-toolbar">
+                    <div class="search-inline">
+                        <img src="assets/icons/search.svg" alt="">
+                        <input type="text" placeholder="Поиск по заголовку новости">
+                    </div>
+                    <select class="filter-select">
+                        <option>Все источники</option>
+                        <option>Минобрнауки РФ</option>
+                    </select>
+                    <select class="filter-select">
+                        <option>За всё время</option>
+                        <option>За неделю</option>
+                    </select>
+                </div>
+
+                <!-- Панель массовых действий -->
+                <div class="bulk-actions" id="bulk-actions">
+                    <div class="bulk-info">
+                        Выбрано: <span id="selected-count">3</span>
+                        <button type="button" class="link-btn" id="clear-selection">Снять выделение</button>
+                    </div>
+                    <div class="bulk-buttons">
+                        <button class="btn btn-primary" type="button">
+                            <img src="assets/icons/refresh.svg" alt="Восстановить"> Восстановить в ленту
+                        </button>
+                        <button class="btn btn-danger" type="button">
+                            <img src="assets/icons/trash.svg" alt="Удалить"> Удалить навсегда
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th class="col-checkbox"><input type="checkbox" id="select-all"></th>
+                                <th>Дата скрытия <img src="assets/icons/chevron-down.svg" class="sort-icon" width="12" height="12"></th>
+                                <th>Источник</th>
+                                <th>Заголовок новости</th>
+                                <th class="text-right">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox" class="row-checkbox" checked></td>
+                                <td>
+                                    <span class="date-main">01 дек. 2026</span>
+                                    <span class="date-time">14:32</span>
+                                </td>
+                                <td>
+                                    <span class="source-icon">МН</span> Минобрнауки РФ
+                                </td>
+                                <td class="title-cell"><a href="#">Минобрнауки утвердило порядок распределения контрольных цифр приёма</a></td>
+                                <td class="text-right"><button class="btn btn-outline">Восстановить</button></td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox" class="row-checkbox" checked></td>
+                                <td>
+                                    <span class="date-main">01 дек. 2026</span>
+                                    <span class="date-time">12:18</span>
+                                </td>
+                                <td>
+                                    <span class="source-icon">РН</span> РИА Новости
+                                </td>
+                                <td class="title-cell"><a href="#">Студенты из России завоевали медали на международной олимпиаде</a></td>
+                                <td class="text-right"><button class="btn btn-outline">Восстановить</button></td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox" class="row-checkbox" checked></td>
+                                <td>
+                                    <span class="date-main">30 нояб. 2026</span>
+                                    <span class="date-time">16:45</span>
+                                </td>
+                                <td>
+                                    <span class="source-icon">Н</span> Наука.рф
+                                </td>
+                                <td class="title-cell"><a href="#">Учёные разработали новый метод очистки воды с помощью наноматериалов</a></td>
+                                <td class="text-right"><button class="btn btn-outline">Восстановить</button></td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox" class="row-checkbox"></td>
+                                <td>
+                                    <span class="date-main">30 нояб. 2026</span>
+                                    <span class="date-time">11:20</span>
+                                </td>
+                                <td>
+                                    <span class="source-icon">Х</span> Хабр
+                                </td>
+                                <td class="title-cell"><a href="#">Как мы переписали расписание факультета на открытый стек</a></td>
+                                <td class="text-right"><button class="btn btn-outline">Восстановить</button></td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox" class="row-checkbox"></td>
+                                <td>
+                                    <span class="date-main">29 нояб. 2026</span>
+                                    <span class="date-time">15:08</span>
+                                </td>
+                                <td>
+                                    <span class="source-icon">ВФ</span> Вестник<br>факультета
+                                </td>
+                                <td class="title-cell"><a href="#">Открыта регистрация на ежегодную научно-практическую конференцию</a></td>
+                                <td class="text-right"><button class="btn btn-outline">Восстановить</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="js/blacklist.js" defer></script>
+<script src="js/navigation.js" defer></script>
+</body>
+</html>

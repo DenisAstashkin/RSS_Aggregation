@@ -1,1 +1,108 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Университетский новостной агрегатор</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/feed.css">
+    <link rel="stylesheet" href="css/header.css">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" href="index.html"><img src="assets/icons/logo.svg" alt=""><span>Университетский новостной агрегатор</span></a>
+    <form class="search" role="search">
+        <img class="icon" src="assets/icons/search.svg" alt="">
+        <input type="text" name="q" aria-label="Поиск по новостям" placeholder="Поиск по заголовкам и тексту">
+        <button type="reset" aria-label="Очистить поиск"><img class="icon" src="assets/icons/close.svg" alt=""></button>
+    </form>
+    <a class="login-button" href="login.html">Войти</a>
+</header>
+<main class="layout-grid feed-layout">
+    <aside class="filters" aria-label="Фильтры новостей">
+        <form class="filter-form">
+            <h2 class="filter-heading">Тип контента</h2>
+            <div class="content-types">
+                <label class="type-option"><input type="radio" name="type" value="0" checked><span>Все новости</span><span class="count">248</span></label>
+                <label class="type-option"><input type="radio" name="type" value="1"><span>Новости университета</span><span class="count count-accent">37</span></label>
+                <label class="type-option"><input type="radio" name="type" value="2"><span>Внешние источники</span><span class="count">211</span></label>
+            </div>
+            <h2 class="filter-heading source-heading">Источники (RSS)</h2>
+            <div class="source-list">
+                <label class="source-option"><input type="checkbox" name="source" value="0" checked><span class="source-avatar">М</span><span>Минобрнауки РФ</span><span class="count">42</span></label>
+                <label class="source-option"><input type="checkbox" name="source" value="1" checked><span class="source-avatar">Р</span><span>РИА Новости</span><span class="count">86</span></label>
+                <label class="source-option"><input type="checkbox" name="source" value="2" checked><span class="source-avatar">Н</span><span>Наука.рф</span><span class="count">31</span></label>
+                <label class="source-option"><input type="checkbox" name="source" value="3"><span class="source-avatar">Х</span><span>Хабр</span><span class="count">52</span></label>
+                <label class="source-option"><input type="checkbox" name="source" value="4" checked><span class="source-avatar">В</span><span>Вестник факультета</span><span class="count">37</span></label>
+            </div>
+            <button class="reset-filters" type="reset">Сбросить фильтры</button>
+        </form>
+    </aside>
+    <section class="feed" aria-label="Лента новостей">
+        <div class="toolbar">
+            <label class="sort"><select aria-label="Сортировка"><option>Сначала новые</option><option>Сначала старые</option></select></label>
+            <div class="periods" role="group" aria-label="Период публикации">
+                <label><input type="radio" name="period">За сегодня</label>
+                <label><input type="radio" name="period" checked>За неделю</label>
+                <label><input type="radio" name="period">За месяц</label>
+            </div>
+            <div class="view-options" role="group" aria-label="Вид ленты">
+                <label title="Сетка"><input type="radio" name="view" aria-label="Сетка" checked><img class="icon" src="assets/icons/grid.svg" alt=""></label>
+                <label title="Список"><input type="radio" name="view" aria-label="Список"><img class="icon" src="assets/icons/list.svg" alt=""></label>
+            </div>
+        </div>
+        <div class="news-grid">
+            <article class="news-card">
+                <div class="news-cover"><img src="assets/images/news-university.svg" alt=""></div>
+                <div class="news-body">
+                    <div class="news-meta"><span class="source-badge university">Новости университета</span><span class="news-date">1 дек · 09:40</span></div>
+                    <h2 class="news-title">Университет открыл набор в магистратуру по искусственному интеллекту на 2027 год</h2>
+                    <p class="news-description">Приём документов стартует 15 янв..</p>
+                </div>
+            </article>
+            <article class="news-card">
+                <div class="news-cover"><img src="assets/images/news-placeholder.svg" alt=""><button class="external-button" type="button" aria-label="Открыть источник"><img class="icon" src="assets/icons/external-link.svg" alt=""></button></div>
+                <div class="news-body">
+                    <div class="news-meta"><span class="source-badge">Минобрнауки РФ</span><span class="news-date">1 дек · 08:15</span></div>
+                    <h2 class="news-title">Минобрнауки утвердило порядок распределения контрольных цифр приёма на 2027 год</h2>
+                    <p class="news-description">Ведомство опубликовало приказ...</p>
+                </div>
+            </article>
+            <article class="news-card text-card">
+                <div class="news-body">
+                    <div class="news-meta"><span class="source-badge">Хабр</span><span class="news-date">30 нояб · 19:20</span></div>
+                    <h2 class="news-title">Как мы перевели расписание факультета на открытый стек и ускорили обновление в пять раз</h2>
+                    <p class="news-description">Рассказываем, как команда студенческой лаборатории заменила таблицы на сервис с календарной выгрузкой и уведомлениями для преподавателей. Разбираем архитектуру, ошибки миграции и результаты первого семестра.</p>
+                    <div class="news-footer"><button type="button">Читать на сайте источника</button><img class="icon" src="assets/icons/external-link.svg" alt=""></div>
+                </div>
+            </article>
+            <article class="news-card">
+                <div class="news-cover"><img src="assets/images/news-placeholder.svg" alt=""><button class="external-button" type="button" aria-label="Открыть источник"><img class="icon" src="assets/icons/external-link.svg" alt=""></button></div>
+                <div class="news-body">
+                    <div class="news-meta"><span class="source-badge">РИА Новости</span><span class="news-date">30 нояб · 16:05</span></div>
+                    <h2 class="news-title">Студенты из России завоевали шесть медалей на международной олимпиаде по программированию</h2>
+                    <p class="news-description">Сборная выступила в финале и вошла...</p>
+                </div>
+            </article>
+            <article class="news-card text-card">
+                <div class="news-body">
+                    <div class="news-meta"><span class="source-badge university">Новости университета</span><span class="news-date">30 нояб · 12:30</span></div>
+                    <h2 class="news-title">Научная библиотека с 5 декабря переходит на расширенный график работы на время сессии</h2>
+                    <p class="news-description">Читальные залы будут открыты ежедневно с 8:00 до 23:00, а абонемент продлит работу до 21:00. Для подготовки к экзаменам откроются дополнительные зоны для групповой работы и тихие кабинеты на третьем этаже корпуса А.</p>
+                    <div class="news-footer"><button type="button">Читать на сайте университета</button></div>
+                </div>
+            </article>
+            <article class="news-card">
+                <div class="news-cover"><img src="assets/images/news-placeholder.svg" alt=""><button class="external-button" type="button" aria-label="Открыть источник"><img class="icon" src="assets/icons/external-link.svg" alt=""></button></div>
+                <div class="news-body">
+                    <div class="news-meta"><span class="source-badge">Наука.рф</span><span class="news-date">29 нояб · 18:40</span></div>
+                    <h2 class="news-title">Учёные разработали новый метод очистки воды с помощью наноструктурированных мембран</h2>
+                    <p class="news-description">Технология позволяет удалять до 99 %...</p>
+                </div>
+            </article>
+        </div>
+    </section>
+</main>
+<script src="js/navigation.js" defer></script>
+</body>
+</html>

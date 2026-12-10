@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F8FAFC">
+    <title>Ошибка 503 — Сервис временно недоступен</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/error-503-common.css">
+    <link rel="stylesheet" href="css/error-503-auth.css">
+</head>
+<body class="error-page error-page-auth">
+    <header class="site-header error-header">
+        <a class="brand" href="index.html" aria-label="Университетский новостной агрегатор — главная">
+            <img class="brand-logo" src="assets/icons/logo.svg" alt="">
+            <span>Университетский новостной агрегатор</span>
+        </a>
+
+        <form class="header-search" role="search" action="index.html" method="get">
+            <img src="assets/icons/search.svg" alt="" aria-hidden="true">
+            <input type="search" name="q" placeholder="Поиск по новостной ленте" aria-label="Поиск по новостной ленте">
+        </form>
+
+        <nav class="header-actions" aria-label="Пользовательская навигация">
+            <a class="dashboard-link" href="moderator.html">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/>
+                    <rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/>
+                </svg>
+                <span>Панель управления</span>
+            </a>
+
+            <div class="profile-summary">
+                <span class="profile-avatar" aria-hidden="true"></span>
+                <span class="profile-copy">
+                    <strong>Анна Смирнова</strong>
+                    <span>Модератор</span>
+                </span>
+            </div>
+
+            <a class="logout-link" href="index.html" aria-label="Выйти из аккаунта" title="Выйти">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M11.5 3.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M8 6l4 4-4 4m4-4H3.5"/>
+                </svg>
+            </a>
+        </nav>
+    </header>
+
+    <main class="error-main">
+        <section class="error-content" aria-labelledby="error-title">
+            <img class="error-illustration" src="assets/icons/error-503.svg" alt="">
+            <p class="error-code">Ошибка 503 · Сервис временно недоступен</p>
+            <h1 id="error-title">Не удалось загрузить новости</h1>
+            <p class="error-description">
+                Сервис временно недоступен. Возможно, ведутся технические работы.<br class="desktop-break">
+                Попробуйте обновить страницу или вернуться позже.
+            </p>
+            <div class="error-actions">
+                <button class="button button-primary" type="button" data-reload-page>
+                    <svg class="refresh-icon" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M16.2 7.1A6.5 6.5 0 1 0 16.5 10M16.2 3.8v3.7h-3.7" />
+                    </svg>
+                    Обновить страницу
+                </button>
+                <a class="button button-secondary" href="index.html">Вернуться на главную</a>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/error-503.js" defer></script>
+</body>
+</html>

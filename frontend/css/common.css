@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@600;700&family=Inter:wght@400;500;600&display=swap');
+:root {
+    --color-bg: #F8FAFC;
+    --color-white: #FFFFFF;
+    --color-text: #0A0D12;
+    --color-primary: #0B4B9E;
+    --color-text-secondary: rgba(10, 13, 18, .65);
+    --color-text-muted: rgba(10, 13, 18, .45);
+    --color-border: rgba(10, 13, 18, .09);
+    --color-primary-light: rgba(11, 75, 158, .08);
+    --color-success: #15803D;
+    --color-success-bg: #DCFCE7;
+    --color-error: #B91C1C;
+    --color-error-bg: #FEE2E2;
+    --font-heading: 'Golos Text', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --page-margin: 32px;
+    --grid-gap: 24px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--color-bg); color: var(--color-text); font: 14px var(--font-body); }
+h1, h2, h3 { font-family: var(--font-heading); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+a { color: var(--color-primary); text-decoration: none; }
+img { max-width: 100%; }
+button:disabled, input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.layout-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--grid-gap); padding: 0 var(--page-margin); }

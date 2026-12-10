@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Редактор собственных постов университета</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+<header class="editor-header">
+    <a class="editor-button" href="posts.html">
+        <svg class="editor-icon" aria-hidden="true"><use href="assets/icons/publications.svg#arrow-left"></use></svg>
+        Назад к списку постов
+    </a>
+    <div class="editor-actions" role="group" aria-label="Действия с публикацией">
+        <button class="editor-button" type="button">Сохранить черновик</button>
+        <button class="editor-button" type="button">Предпросмотр</button>
+        <button class="editor-button editor-button-primary" type="button">Опубликовать</button>
+    </div>
+</header>
+<main class="layout-grid editor-layout" aria-label="Редактор публикации">
+    <div class="editor-content">
+        <input class="editor-title" type="text" aria-label="Заголовок публикации" placeholder="Введите заголовок публикации…">
+        <section class="editor-cover" aria-label="Обложка публикации">
+            <span class="editor-cover-icon" aria-hidden="true">
+                <svg class="editor-icon"><use href="assets/icons/publications.svg#image"></use></svg>
+            </span>
+            <input class="editor-cover-input" type="file" id="cover-file" accept="image/*" aria-describedby="cover-help">
+            <label class="editor-button editor-cover-label" for="cover-file">Добавить обложку</label>
+            <p id="cover-help">Рекомендуемое соотношение сторон 16:9</p>
+        </section>
+        <section class="editor-article" aria-label="Текст публикации">
+            <div class="editor-toolbar" role="group" aria-label="Панель форматирования">
+                <div class="editor-tools">
+                    <button type="button" class="editor-bold" aria-label="Жирный" title="Жирный">B</button>
+                    <button type="button" class="editor-italic" aria-label="Курсив" title="Курсив">I</button>
+                </div>
+                <div class="editor-tools">
+                    <button type="button" aria-label="Заголовок второго уровня" title="Заголовок второго уровня">H2</button>
+                    <button type="button" aria-label="Заголовок третьего уровня" title="Заголовок третьего уровня">H3</button>
+                </div>
+                <div class="editor-tools">
+                    <button type="button" aria-label="Маркированный список" title="Маркированный список"><svg class="editor-icon" aria-hidden="true"><use href="assets/icons/publications.svg#bullets"></use></svg></button>
+                    <button type="button" aria-label="Нумерованный список" title="Нумерованный список"><svg class="editor-icon" aria-hidden="true"><use href="assets/icons/publications.svg#numbers"></use></svg></button>
+                    <button type="button" class="editor-quote" aria-label="Цитата" title="Цитата">“</button>
+                </div>
+                <div class="editor-tools">
+                    <button type="button" aria-label="Вставить ссылку" title="Вставить ссылку"><svg class="editor-icon" aria-hidden="true"><use href="assets/icons/publications.svg#link"></use></svg></button>
+                    <button type="button" aria-label="Добавить изображение" title="Добавить изображение"><svg class="editor-icon" aria-hidden="true"><use href="assets/icons/publications.svg#image"></use></svg></button>
+                    <button type="button" aria-label="Очистить форматирование" title="Очистить форматирование">Tx</button>
+                </div>
+            </div>
+            <div class="editor-text" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Текст публикации" data-placeholder="Начните писать текст публикации..."></div>
+            <input type="file" id="article-image" accept="image/*" hidden>
+        </section>
+    </div>
+</main>
+<script src="js/navigation.js" defer></script>
+<script src="js/editor.js" defer></script>
+<script src="js/editor-preview.js" defer></script>
+</body>
+</html>

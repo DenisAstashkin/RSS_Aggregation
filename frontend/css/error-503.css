@@ -1,0 +1,26 @@
+/* Шапка экрана 503 для неавторизованного пользователя */
+.error-header {
+    min-height: 64px; display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(260px, 440px) minmax(120px, 1fr);
+    align-items: center; gap: 24px; padding: 0 var(--page-margin);
+    background: var(--color-white); border-bottom: 1px solid var(--color-border);
+}
+.error-header .brand {
+    display: inline-flex; align-items: center; gap: 12px; min-width: 0;
+    color: var(--color-text); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.header-actions { display: flex; justify-content: flex-end; align-items: center; }
+.header-login {
+    min-width: 82px; height: 36px; display: inline-flex; align-items: center;
+    justify-content: center; padding: 0 18px; border-radius: 7px;
+    background: var(--color-primary); color: var(--color-white);
+    font-size: 13px; font-weight: 500; transition: background-color .15s ease, box-shadow .15s ease;
+}
+.header-login:hover { background: #083d82; }
+.header-login:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+@media (max-width: 760px) {
+    .error-header { grid-template-columns: 1fr auto; gap: 12px; padding: 10px 20px; }
+    .error-header .brand { font-size: 12px; white-space: normal; }
+    .header-search { grid-column: 1 / -1; grid-row: 2; }
+    .header-actions { grid-column: 2; grid-row: 1; }
+}

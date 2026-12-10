@@ -1,0 +1,51 @@
+/* Шапка экрана 503 для авторизованного пользователя */
+.error-header {
+    min-height: 64px; display: grid;
+    grid-template-columns: minmax(250px, 1fr) minmax(250px, 440px) auto;
+    align-items: center; gap: 24px; padding: 0 var(--page-margin);
+    background: var(--color-white); border-bottom: 1px solid var(--color-border);
+}
+.error-header .brand {
+    display: inline-flex; align-items: center; gap: 12px; min-width: 0;
+    color: var(--color-text); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0; }
+.dashboard-link {
+    min-height: 38px; display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 0 14px; border-radius: 7px; background: var(--color-primary-light);
+    color: var(--color-primary); font-size: 13px; font-weight: 500; white-space: nowrap;
+    transition: background-color .15s ease;
+}
+.dashboard-link:hover { background: rgba(11, 75, 158, .14); }
+.dashboard-link svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.profile-summary { min-height: 36px; display: flex; align-items: center; gap: 10px; padding-left: 16px; border-left: 1px solid var(--color-border); }
+.profile-avatar { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; background: #EEF2F7; }
+.profile-copy { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+.profile-copy strong { color: var(--color-text); font-size: 13px; font-weight: 600; }
+.profile-copy > span { color: var(--color-text-muted); font-size: 11px; }
+.logout-link {
+    width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 34px; border: 1px solid var(--color-border); border-radius: 7px;
+    color: var(--color-text-secondary); transition: background-color .15s ease, color .15s ease;
+}
+.logout-link:hover { background: #F1F5F9; color: var(--color-primary); }
+.logout-link svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard-link:focus-visible, .logout-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+@media (max-width: 1050px) {
+    .error-header { grid-template-columns: minmax(210px, 1fr) minmax(220px, 360px) auto; gap: 14px; padding: 0 20px; }
+    .error-header .brand { font-size: 12px; }
+    .header-actions { gap: 10px; }
+    .dashboard-link { padding: 0 10px; font-size: 12px; }
+    .profile-summary { padding-left: 10px; }
+}
+@media (max-width: 780px) {
+    .error-header { grid-template-columns: 1fr auto; gap: 12px; padding: 10px 20px; }
+    .error-header .brand { white-space: normal; }
+    .header-search { grid-column: 1 / -1; grid-row: 2; }
+    .header-actions { grid-column: 1 / -1; grid-row: 3; justify-content: space-between; flex-wrap: wrap; }
+    .profile-summary { margin-left: auto; }
+}
+@media (max-width: 440px) {
+    .dashboard-link { flex: 1; }
+    .profile-copy strong { font-size: 12px; }
+}

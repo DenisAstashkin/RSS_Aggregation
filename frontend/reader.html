@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Просмотр RSS-новости</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/reader.css">
+</head>
+<body class="reader-page">
+  <main class="reader-demo-feed" aria-hidden="true">
+    <header class="reader-demo-header">
+      <img src="assets/icons/logo.svg" alt="" width="34" height="34">
+      <strong>Университетский новостной агрегатор</strong>
+    </header>
+    <div class="reader-demo-content">
+      <span class="reader-demo-label">Предпросмотр новости</span>
+      <h1>Единая лента новостей университета</h1>
+      <p>Окно просмотра открывается поверх ленты новостей.</p>
+    </div>
+  </main>
+
+  <div class="reader-overlay" data-modal-overlay>
+    <article class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+      <header class="reader-modal-header">
+        <div class="reader-meta">
+          <span class="reader-source"><span class="reader-source-dot"></span>Минобрнауки РФ</span>
+          <time datetime="2026-12-01T08:15">1 дек · 08:15</time>
+        </div>
+        <div class="reader-header-actions">
+          <button class="reader-button reader-copy-button" type="button" data-copy-link>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+            <span>Скопировать ссылку</span>
+          </button>
+          <button class="reader-button reader-close-icon" type="button" data-close-modal aria-label="Закрыть окно">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="reader-scroll-area">
+        <div class="reader-article-content">
+          <h1 id="reader-title">Минобрнауки утвердило порядок распределения контрольных цифр приёма на 2027 год</h1>
+
+          <div class="reader-cover reader-cover-rss" role="img" aria-label="Заглушка изображения из RSS-ленты">
+            <span>Изображение из RSS-ленты (664 × 280 px)</span>
+          </div>
+
+          <div class="reader-article-text">
+            <p>Ведомство опубликовало приказ, который меняет подход к формированию бюджетных мест по инженерным, естественно-научным и цифровым специальностям в российских вузах.</p>
+            <p>Согласно документу, приоритет при распределении контрольных цифр приёма получат образовательные организации, демонстрирующие высокий процент трудоустройства выпускников по специальности и развитую научную инфраструктуру.</p>
+          </div>
+
+          <aside class="reader-source-notice">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+            <p>Материал получен автоматически из внешней RSS-ленты. Полный текст, таблицы и документы доступны на сайте первоисточника.</p>
+          </aside>
+        </div>
+      </div>
+
+      <footer class="reader-modal-footer">
+        <button class="reader-button reader-footer-close" type="button" data-close-modal>Закрыть</button>
+        <a class="reader-button reader-primary-link" href="https://minobrnauki.gov.ru/" target="_blank" rel="noopener noreferrer">
+          Читать полностью на сайте источника
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg>
+        </a>
+      </footer>
+      <div class="reader-toast" role="status" aria-live="polite" data-toast></div>
+    </article>
+  </div>
+  <script src="js/reader.js"></script>
+</body>
+</html>

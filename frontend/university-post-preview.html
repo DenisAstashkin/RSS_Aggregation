@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Просмотр публикации университета</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/post-preview.css">
+</head>
+<body class="post-preview-page">
+  <main class="post-demo-feed" aria-hidden="true">
+    <header class="post-demo-header">
+      <img src="assets/icons/logo.svg" alt="" width="34" height="34">
+      <strong>Университетский новостной агрегатор</strong>
+    </header>
+    <div class="post-demo-content">
+      <span class="post-demo-label">Новости университета</span>
+      <h1>Последние публикации</h1>
+      <p>Пример публичной ленты, на фоне которой открывается просмотр поста.</p>
+    </div>
+  </main>
+
+  <div class="post-preview-overlay" data-post-overlay>
+    <article class="post-preview-modal" role="dialog" aria-modal="true" aria-labelledby="post-preview-title">
+      <header class="post-preview-header">
+        <div class="post-preview-meta">
+          <span class="post-university-badge"><span></span>Новости университета</span>
+          <time datetime="2026-12-01T09:40">1 дек · 09:40</time>
+        </div>
+        <div class="post-preview-header-actions">
+          <button class="post-preview-button post-copy-button" type="button" data-post-copy>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+            Скопировать ссылку
+          </button>
+          <button class="post-preview-button post-close-icon" type="button" data-post-close aria-label="Закрыть окно">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="post-preview-scroll">
+        <div class="post-preview-content">
+          <h1 id="post-preview-title">Университет открыл набор в магистратуру по искусственному интеллекту на 2027 год</h1>
+
+          <div class="post-author">
+            <span class="post-author-avatar" aria-hidden="true">ПУ</span>
+            <div>
+              <strong>Пресс-служба университета</strong>
+              <span>Официальная публикация · Время чтения: 2 мин</span>
+            </div>
+          </div>
+
+          <div class="post-preview-cover" role="img" aria-label="Заглушка обложки публикации">
+            <span>Обложка публикации (664 × 280 px)</span>
+          </div>
+
+          <div class="post-article-body">
+            <p>Приём документов стартует <strong>15 января</strong>. Для абитуриентов подготовлено 40 бюджетных мест по направлению прикладной математики, машинного обучения и анализа больших данных.</p>
+
+            <h2>Ключевые особенности программы</h2>
+            <ul>
+              <li>Проектная работа в лабораториях искусственного интеллекта с первого семестра.</li>
+              <li>Совместные кейсы и стажировки с индустриальными партнёрами в сфере IT и телекоммуникаций.</li>
+              <li>Индивидуальная образовательная траектория с выбором профильных спецкурсов.</li>
+            </ul>
+
+            <blockquote>«Программа ориентирована на подготовку исследователей и архитекторов систем, способных внедрять модели машинного обучения в реальные производственные процессы».</blockquote>
+
+            <p>Подать заявление можно дистанционно через личный кабинет абитуриента или очно в приёмной комиссии главного корпуса.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="post-preview-footer">
+        <span class="post-official-note">Официальный материал портала</span>
+        <div class="post-preview-footer-actions">
+          <button class="post-preview-button post-copy-footer" type="button" data-post-copy>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.72"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.72"></path></svg>
+            Скопировать ссылку
+          </button>
+          <button class="post-preview-button post-footer-close" type="button" data-post-close>Закрыть</button>
+        </div>
+      </footer>
+      <div class="post-preview-toast" role="status" aria-live="polite" data-post-toast></div>
+    </article>
+  </div>
+  <script src="js/post-preview.js"></script>
+</body>
+</html>
