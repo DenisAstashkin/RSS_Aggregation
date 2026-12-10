@@ -11,7 +11,8 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     RSS_POLL_INTERVAL_SECONDS: int = 300
-    API_PREFIX: str = "/api/v1"
+    API_PREFIX: str = "/api"
+    PROJECT_NAME: str = "RSS Aggregator API"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

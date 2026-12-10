@@ -70,7 +70,7 @@ docker compose exec db psql -U <пользователь> -d <название_�
 
 - Swagger UI (через прокси): http://localhost/api/docs
 
-- Swagger UI (напрямую к бекенду): http://localhost:8000/docs
+- Swagger UI (напрямую к бекенду): http://localhost:8000/api/docs
 
 - Healthcheck API: http://localhost/api/health
 

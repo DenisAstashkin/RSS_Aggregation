@@ -32,7 +32,7 @@ class Source(Base):
     )
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="active", server_default=text("'active'")
-    )  # 'active' | 'error'
+    )  # 'active' | 'disabled' | 'error'
     last_parsed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

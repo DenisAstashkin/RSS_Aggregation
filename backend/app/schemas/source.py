@@ -17,8 +17,8 @@ class SourceUpdate(BaseModel):
     """Тело запроса на частичное обновление источника."""
 
     title: Optional[str] = Field(default=None, min_length=1, max_length=255)
-    # В init.sql у sources нет is_active, допустимые значения status по схеме: active | error
-    status: Optional[Literal["active", "error"]] = None
+    # В init.sql у sources нет is_active, допустимые значения status по схеме: active | disabled
+    status: Optional[Literal["active", "disabled"]] = None
 
     @model_validator(mode="after")
     def check_not_empty(self) -> "SourceUpdate":

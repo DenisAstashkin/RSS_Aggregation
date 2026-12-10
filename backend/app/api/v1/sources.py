@@ -39,7 +39,7 @@ def update_source(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Source:
-    """Изменить title или включить/выключить источник (status: active/error)."""
+    """Изменить title или включить/выключить источник (status: active/disabled)."""
     return source_service.update_source(db, current_user.id, source_id, data)
 
 

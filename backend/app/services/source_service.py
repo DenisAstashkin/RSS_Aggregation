@@ -137,7 +137,7 @@ def list_sources(db: Session, user_id: int, skip: int = 0, limit: int = 50) -> l
 
 
 def update_source(db: Session, user_id: int, source_id: int, data: SourceUpdate) -> Source:
-    """Обновляет title и/или status (active/error) своего источника."""
+    """Обновляет title и/или status (active/disabled) своего источника."""
     source: Source = _get_owned_source(db, user_id, source_id)
 
     changes: dict[str, Any] = data.model_dump(exclude_none=True)
