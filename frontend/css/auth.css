@@ -1,0 +1,6 @@
+.auth-error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef3f2; color: #b42318; font-size: 14px; }
+.auth-error[hidden] { display: none; }
+.auth-switch { margin: 16px 0 0; text-align: center; font-size: 14px; }
+input::-ms-reveal, input::-ms-clear { display: none; }
+.auth-user { display: flex; align-items: center; justify-content: flex-end; gap: 12px; white-space: nowrap; margin-left: auto; justify-self: end; }
+.auth-user-email { font-size: 14px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
