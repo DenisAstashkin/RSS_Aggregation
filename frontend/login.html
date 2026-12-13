@@ -6,6 +6,7 @@
   <title>Вход в панель управления</title>
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/auth.css">
 </head>
 <body>
   <main class="layout-grid auth-page">
@@ -15,7 +16,7 @@
         <h1 id="auth-title">Вход в панель управления</h1>
         <p>Доступ для редакторов и модераторов ленты</p>
       </header>
-      <form class="auth-form">
+      <form class="auth-form" id="login-form" novalidate>
         <div class="auth-field">
           <label for="login">Логин или корпоративный Email</label>
           <input id="login" type="text" autocomplete="username" placeholder="name@university.ru" required>
@@ -28,18 +29,20 @@
           </div>
         </div>
         <div class="auth-options">
-          <label class="auth-remember"><input type="checkbox" checked>Запомнить меня</label>
+          <label class="auth-remember"><input id="remember" type="checkbox" checked>Запомнить меня</label>
           <a href="#" class="auth-forgot">Забыли пароль?</a>
         </div>
-        <button class="auth-button auth-primary" type="button">Войти</button>
+        <p id="form-error" class="auth-error" role="alert" hidden></p>
+        <button class="auth-button auth-primary" type="submit">Войти</button>
       </form>
       <div class="auth-divider"><span>или</span></div>
       <button class="auth-button auth-sso" type="button"><img src="assets/icons/auth-lock.svg" alt="">Войти через единый аккаунт вуза (SSO)</button>
+      <p class="auth-switch">Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
       <footer class="auth-footer"><a href="index.html"><img src="assets/icons/auth-back.svg" alt="">Вернуться к ленте новостей</a></footer>
     </section>
   </main>
   
-  <script src="js/login.js"></script>
-<script src="js/navigation.js" defer></script>
+  <script src="js/auth.js"></script>
+<script src="js/login.js"></script>
 </body>
 </html>

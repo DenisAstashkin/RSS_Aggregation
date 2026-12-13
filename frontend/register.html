@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <main class="layout-grid auth-page">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <header class="auth-header">
+        <div class="auth-logo"><img src="assets/icons/auth-rss.svg" alt=""></div>
+        <h1 id="auth-title">Регистрация</h1>
+        <p>Создайте аккаунт, чтобы вести ленты и публиковать посты</p>
+      </header>
+      <form class="auth-form" id="register-form" novalidate>
+        <div class="auth-field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" placeholder="name@university.ru" required>
+        </div>
+        <div class="auth-field">
+        <label for="password">Пароль (от 8 символов)</label>
+        <div class="auth-password">
+            <input id="password" type="password" autocomplete="new-password" maxlength="128" required>
+            <button class="auth-eye" type="button" aria-label="Показать пароль"><img src="assets/icons/auth-eye.svg" alt=""></button>
+        </div>
+        </div>
+        <div class="auth-field">
+        <label for="password2">Повторите пароль</label>
+        <div class="auth-password">
+            <input id="password2" type="password" autocomplete="new-password" required>
+            <button class="auth-eye" type="button" aria-label="Показать пароль"><img src="assets/icons/auth-eye.svg" alt=""></button>
+        </div>
+        </div>
+        <p id="form-error" class="auth-error" role="alert" hidden></p>
+        <button class="auth-button auth-primary" type="submit">Зарегистрироваться</button>
+      </form>
+      <p class="auth-switch">Уже есть аккаунт? <a href="login.html">Войти</a></p>
+      <footer class="auth-footer"><a href="index.html"><img src="assets/icons/auth-back.svg" alt="">Вернуться к ленте новостей</a></footer>
+    </section>
+  </main>
+  <script src="js/auth.js"></script>
+  <script src="js/register.js"></script>
+</body>
+</html>
