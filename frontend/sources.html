@@ -75,7 +75,7 @@
             <p id="empty-sources" class="sources-empty" hidden></p>
         </section>
         <p id="source-message" class="sources-message" role="status"></p>
-        <noscript><p>Для работы с демонстрационными источниками включите JavaScript.</p></noscript>
+        <noscript><p>Для работы с источниками включите JavaScript.</p></noscript>
     </main>
 </div>
 
@@ -95,14 +95,6 @@
             <button id="check-source" class="admin-button" type="button">Проверить</button>
         </div>
         <p id="check-message" class="sources-check-message" role="status"></p>
-        <section id="source-preview" class="sources-preview" aria-labelledby="preview-title" hidden>
-            <h3 id="preview-title">Пример предпросмотра</h3>
-            <ul>
-                <li>Открылась регистрация на научную конференцию</li>
-                <li>Опубликовано расписание университетских мероприятий</li>
-                <li>Подведены итоги студенческой олимпиады</li>
-            </ul>
-        </section>
         <footer class="sources-dialog-actions">
             <button class="admin-button" type="button" data-close>Отмена</button>
             <button id="save-source" class="admin-button admin-primary" type="submit" disabled>Сохранить</button>
@@ -110,9 +102,10 @@
     </form>
 </dialog>
 
-<dialog id="delete-dialog" class="sources-dialog" aria-labelledby="delete-title">
+<dialog id="delete-dialog" class="sources-dialog" aria-labelledby="delete-title" aria-describedby="delete-message">
     <h2 id="delete-title">Удалить RSS-источник?</h2>
     <p id="delete-message"></p>
+    <div id="delete-error" role="alert"></div>
     <div class="sources-dialog-actions">
         <button class="admin-button" type="button" data-close autofocus>Отмена</button>
         <button id="confirm-delete" class="admin-button admin-danger" type="button">Удалить</button>
