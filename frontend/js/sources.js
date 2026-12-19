@@ -37,6 +37,7 @@ async function loadSources() {
     if (!Auth.token) return; // Перенаправление на вход выполняет initAuthUi.
     search.disabled = addButton.disabled = refreshAll.disabled = true;
     rows.setAttribute('aria-busy', 'true');
+    rows.inert = true;
     message.textContent = 'Загружаем источники…';
 
     try {
@@ -71,6 +72,7 @@ async function loadSources() {
         message.textContent = 'Не удалось загрузить источники. Обновите страницу.';
     } finally {
         rows.removeAttribute('aria-busy');
+        rows.inert = refreshAll.disabled = false;
     }
 }
 
@@ -109,12 +111,14 @@ function renderSources(focusSource) {
             status.classList.add('sources-error');
         }
 
-        const refresh = row.querySelector('[data-action="refresh"]');
-        refresh.setAttribute('aria-label', 'Обновить источник «' + source.name + '»');
-        refresh.addEventListener('click', () => {
-            source.updated = new Date().toISOString();
-            renderSources(source);
-            message.textContent = 'Обновление «' + source.name + '» показано в деморежиме.';
+        const edit = row.querySelector('[data-action="edit"]');
+        edit.setAttribute('aria-label', 'Изменить источник «' + source.name + '»');
+        edit.addEventListener('click', () => {
+            editing = source;
+            editName.value = source.name;
+            editStatus.value = source.status;
+            editError.textContent = '';
+            editDialog.showModal();
         });
 
         const remove = row.querySelector('[data-action="delete"]');
@@ -127,11 +131,11 @@ function renderSources(focusSource) {
         });
 
         rows.append(row);
-        if (source === focusSource) refresh.focus();
+        if (source === focusSource) edit.focus();
     }
 
     count.textContent = sources.length;
-    refreshAll.disabled = sources.length === 0;
+
     empty.hidden = visibleSources.length > 0;
     empty.textContent = sources.length ? 'По вашему запросу ничего не найдено.' : 'Нет добавленных источников.';
 }
@@ -160,11 +164,57 @@ function checkUrl() {
 }
 
 search.addEventListener('input', () => renderSources());
-refreshAll.addEventListener('click', () => {
-    const now = new Date().toISOString();
-    for (const source of sources) source.updated = now;
-    renderSources();
-    message.textContent = 'Время обновления всех лент изменено в деморежиме.';
+refreshAll.addEventListener('click', loadSources);
+
+const editDialog = document.querySelector('#edit-dialog');
+const editForm = document.querySelector('#edit-form');
+const editName = document.querySelector('#edit-name');
+const editStatus = document.querySelector('#edit-status');
+const editError = document.querySelector('#edit-error');
+let editing;
+
+editDialog.addEventListener('cancel', event => {
+    if (editForm.inert) event.preventDefault();
+});
+
+editForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!editing || editForm.inert) return;
+    const title = editName.value.trim();
+    if (!title) {
+        editError.textContent = 'Введите название.';
+        return;
+    }
+    // Отправляем только изменённые поля, чтобы не перезаписать остальные.
+    const changes = {};
+    if (title !== editing.name) changes.title = title;
+    if (editStatus.value !== editing.status) changes.status = editStatus.value;
+    if (!Object.keys(changes).length) {
+        editDialog.close();
+        return;
+    }
+    editForm.inert = true;
+    editError.textContent = 'Сохраняем…';
+    try {
+        const response = await fetch('/api/v1/sources/' + editing.id, {
+            method: 'PATCH',
+            headers: { Authorization: 'Bearer ' + Auth.token, 'Content-Type': 'application/json' },
+            body: JSON.stringify(changes),
+            signal: AbortSignal.timeout(15000)
+        });
+        if (response.status === 401) return Auth.logout();
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        Object.assign(editing, toSource(await response.json()));
+        console.info('Изменён RSS-источник:', editing.id);
+        editDialog.close();
+        renderSources(editing);
+        message.textContent = 'Источник обновлён.';
+    } catch (error) {
+        console.error('Ошибка изменения источника', error);
+        editError.textContent = 'Не удалось подтвердить изменение. Обновите список.';
+    } finally {
+        editForm.inert = false;
+    }
 });
 
 addButton.addEventListener('click', () => {

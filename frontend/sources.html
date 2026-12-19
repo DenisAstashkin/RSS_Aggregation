@@ -49,7 +49,7 @@
                 <p>Добавляйте и обновляйте ленты для университетского агрегатора.</p>
             </div>
             <div class="sources-actions">
-                <button id="refresh-all" class="admin-button" type="button"><img class="admin-icon" src="assets/icons/rss-refresh.svg" alt=""> Обновить все ленты</button>
+                <button id="refresh-all" class="admin-button" type="button"><img class="admin-icon" src="assets/icons/rss-refresh.svg" alt=""> Обновить список</button>
                 <button id="add-source" class="admin-button admin-primary" type="button"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#plus"></use></svg> Добавить источник</button>
             </div>
         </div>
@@ -102,6 +102,24 @@
     </form>
 </dialog>
 
+<dialog id="edit-dialog" class="sources-dialog" aria-labelledby="edit-title">
+    <form id="edit-form">
+        <h2 id="edit-title">Изменить источник</h2>
+        <label for="edit-name">Название</label>
+        <input id="edit-name" required maxlength="255" autofocus>
+        <label for="edit-status">Автоматическое обновление</label>
+        <select id="edit-status" class="admin-button">
+            <option value="active">Включено</option>
+            <option value="disabled">Отключено</option>
+        </select>
+        <p id="edit-error" role="alert"></p>
+        <footer class="sources-dialog-actions">
+            <button type="button" class="admin-button" data-close>Отмена</button>
+            <button type="submit" class="admin-button admin-primary">Сохранить</button>
+        </footer>
+    </form>
+</dialog>
+
 <dialog id="delete-dialog" class="sources-dialog" aria-labelledby="delete-title" aria-describedby="delete-message">
     <h2 id="delete-title">Удалить RSS-источник?</h2>
     <p id="delete-message"></p>
@@ -120,7 +138,7 @@
         <td><span class="sources-status"></span></td>
         <td>
             <div class="sources-actions">
-                <button class="admin-button admin-icon-button" type="button" data-action="refresh" title="Обновить сейчас"><img class="admin-icon" src="assets/icons/rss-refresh.svg" alt=""></button>
+                <button class="admin-button admin-icon-button" type="button" data-action="edit" title="Изменить источник"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#edit"></use></svg></button>
                 <button class="admin-button admin-icon-button sources-delete" type="button" data-action="delete" title="Удалить"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#trash"></use></svg></button>
             </div>
         </td>

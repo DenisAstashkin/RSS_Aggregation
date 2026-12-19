@@ -173,3 +173,30 @@ for (const [status, expected] of [[409, /уже/i], [422, /RSS/i], [502, /нед
         assert.equal(await page.innerText('#source-count'), '0');
     });
 }
+
+test('Редактирование отправляет PATCH с названием и статусом, ошибка сохраняет строку', async t => {
+    const page = await openSources(t, [feed]);
+    let body;
+    await page.route('**/api/v1/sources/47', route => {
+        const req = route.request();
+        if (req.method() !== 'PATCH' || req.headers().authorization !== 'Bearer test') {
+            return route.fulfill({ status: 401 });
+        }
+        body = req.postDataJSON();
+        return route.fulfill({ json: { ...feed, ...body } });
+    });
+    await page.click('[data-action="edit"]', { timeout: 2500 });
+    await page.fill('#edit-name', 'Новое название');
+    await page.selectOption('#edit-status', 'disabled');
+    await page.click('#edit-form [type=submit]');
+    await page.waitForSelector('#edit-dialog', { state: 'hidden', timeout: 2500 });
+    assert.deepEqual(body, { title: 'Новое название', status: 'disabled' });
+    assert.equal(await page.innerText('.sources-name'), body.title);
+    assert.equal(await page.innerText('.sources-status'), 'Отключён');
+    await page.route('**/api/v1/sources/47', route => route.fulfill({ status: 500 }));
+    await page.click('[data-action="edit"]');
+    await page.selectOption('#edit-status', 'active');
+    await page.click('#edit-form [type=submit]');
+    await page.locator('#edit-error').getByText(/не удалось/i).waitFor({ timeout: 2500 });
+    assert.equal(await page.innerText('.sources-status'), 'Отключён');
+});
