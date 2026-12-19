@@ -68,3 +68,55 @@ articleInput.addEventListener('change', () => {
     reader.onload = () => run('insertImage',reader.result);
     reader.readAsDataURL(file); articleInput.value='';
 });
+
+// При открытии из списка id указывает на существующий пост.
+(async () => {
+    const id = new URLSearchParams(location.search).get('id');
+    const title = document.querySelector('.editor-title');
+    const info = document.querySelector('#editor-info');
+    const save = document.querySelector('.editor-button-primary');
+    const content = document.querySelector('.editor-content');
+    if (id !== null) {
+        save.disabled = content.inert = true;
+        info.textContent = 'Загружаем пост…';
+        try {
+            if (!/^[1-9][0-9]*$/.test(id)) throw new Error('Неверный номер поста.');
+            const post = await requestApi('/posts/' + id);
+            title.value = post.title;
+            const template = document.createElement('template');
+            template.innerHTML = post.content_html;
+            // Пропускаем только форматирование, разрешённое в предпросмотре.
+            copyContent(template.content, editor);
+            info.textContent = '';
+            save.disabled = content.inert = false;
+        } catch (error) {
+            content.inert = false;
+            info.textContent = error.message;
+            return;
+        }
+    }
+
+    save.addEventListener('click', async () => {
+        if (save.disabled) return;
+        const clean = document.createElement('div');
+        copyContent(editor, clean);
+        if (!title.value.trim() || !clean.textContent.trim()) {
+            info.textContent = 'Введите заголовок и текст поста.';
+            return;
+        }
+        const data = { title: title.value.trim(), content_html: clean.innerHTML };
+        if (data.content_html.length > 20000) {
+            info.textContent = 'Лимит — 20 000 символов с разметкой. Сократите текст или уберите изображение.';
+            return;
+        }
+        save.disabled = content.inert = true;
+        info.textContent = 'Сохраняем…';
+        try {
+            await requestApi(id ? '/posts/' + id : '/posts', id ? 'PATCH' : 'POST', data);
+            location.href = 'posts.html';
+        } catch (error) {
+            content.inert = save.disabled = false;
+            info.textContent = error.message;
+        }
+    });
+})();
