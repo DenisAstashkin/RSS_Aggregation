@@ -69,3 +69,42 @@ test('Ошибка создания оставляет текст в редак�
     assert.equal(await page.innerText('.editor-text'), 'Сохранить текст');
     assert.equal(await page.isEnabled('.editor-button-primary'), true);
 });
+
+const article = {
+    id: 21, source_id: 5, title: 'Научный семинар', summary: 'Начало в 12 часов',
+    link: 'https://example.org/article', external_id: 'a', published_at: '2026-10-10T12:00:00Z',
+    created_at: '2026-10-10T12:10:00Z'
+};
+
+test('Новость скрывается и восстанавливается по id через чёрный список', async t => {
+    let hidden = false;
+    const page = await setup(t, key => {
+        if (key === 'GET /api/v1/sources') return { json: [{ id: 5, title: 'Наука', url: 'https://example.org' }] };
+        if (key === 'POST /api/v1/news/21/hide') { hidden = true; return { status: 204 }; }
+        if (key === 'DELETE /api/v1/news/21/hide') { hidden = false; return { status: 204 }; }
+        if (key === 'GET /api/v1/news' || key === 'GET /api/v1/news/hidden') {
+            const items = hidden === key.endsWith('hidden') ? [article] : [];
+            return { json: { items, total: items.length, limit: 100, offset: 0 } };
+        }
+    });
+    page.on('dialog', d => d.accept());
+    await page.goto(base + 'moderator.html');
+    await page.getByText(article.title).waitFor();
+    await page.click('.btn-hide');
+    await page.getByText(article.title).waitFor({ state: 'detached' });
+    assert.equal(hidden, true);
+    await page.goto(base + 'blacklist.html');
+    await page.getByText(article.title).waitFor();
+    await page.click('tbody button');
+    await page.getByText(article.title).waitFor({ state: 'detached' });
+    assert.equal(hidden, false);
+    await page.goto(base + 'moderator.html');
+    await page.getByText(article.title).waitFor();
+});
+
+test('Ошибка загрузки ленты не показывает демонстрационные новости', async t => {
+    const page = await setup(t, () => ({ status: 500 }));
+    await page.goto(base + 'moderator.html');
+    await page.getByText(/не удалось/i).waitFor();
+    assert.equal(await page.locator('.news-card').count(), 0);
+});
