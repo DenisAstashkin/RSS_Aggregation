@@ -22,7 +22,7 @@
         </form>
 
         <nav class="header-actions" aria-label="Пользовательская навигация">
-            <a class="dashboard-link" href="moderator.html">
+            <a class="dashboard-link" data-admin-only hidden href="moderator.html">
                 <svg viewBox="0 0 20 20" aria-hidden="true">
                     <rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/>
                     <rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/>
@@ -31,14 +31,14 @@
             </a>
 
             <div class="profile-summary">
-                <span class="profile-avatar" aria-hidden="true"></span>
+                <span class="profile-avatar" aria-hidden="true" data-user-avatar></span>
                 <span class="profile-copy">
-                    <strong>Анна Смирнова</strong>
-                    <span>Модератор</span>
+                    <strong data-user-email>Профиль</strong>
+                    <span data-user-role></span>
                 </span>
             </div>
 
-            <a class="logout-link" href="index.html" aria-label="Выйти из аккаунта" title="Выйти">
+            <a class="logout-link" href="login.html" data-logout aria-label="Выйти из аккаунта" title="Выйти">
                 <svg viewBox="0 0 20 20" aria-hidden="true">
                     <path d="M11.5 3.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M8 6l4 4-4 4m4-4H3.5"/>
                 </svg>
@@ -67,6 +67,8 @@
         </section>
     </main>
 
+    <script src="js/auth.js"></script>
+    <script>initAuthUi();</script>
     <script src="js/error-503.js" defer></script>
 </body>
 </html>

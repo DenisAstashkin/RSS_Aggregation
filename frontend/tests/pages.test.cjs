@@ -8,23 +8,83 @@ before(async () => { browser = await chromium.launch({ channel: process.env.BROW
 after(() => browser?.close());
 
 const base = 'http://127.0.0.1/';
-async function setup(t, respond) {
+async function setup(t, respond, profile = { role: 'admin', email: 'test@example.org' }) {
     const page = await browser.newPage();
     page.setDefaultTimeout(2500);
     t.after(() => page.close());
-    await page.addInitScript(() => sessionStorage.setItem('rss_token', 'test'));
+    await page.addInitScript(() => {
+        if (!sessionStorage.getItem('initialized')) {
+            sessionStorage.setItem('initialized', '1');
+            sessionStorage.setItem('rss_token', 'test');
+        }
+    });
     await page.route('**/*', route => {
         const req = route.request();
         const url = new URL(req.url());
         if (url.origin !== new URL(base).origin) return route.abort();
         if (!url.pathname.startsWith('/api/')) return route.fulfill({ path: path.join(__dirname, '..', url.pathname) });
         if (req.headers().authorization !== 'Bearer test') return route.fulfill({ status: 401 });
-        if (url.pathname === '/api/v1/users/me') return route.fulfill({ json: { role: 'admin', email: 'test@example.org' } });
+        if (url.pathname === '/api/v1/users/me') return profile
+            ? route.fulfill({ json: profile }) : route.fulfill({ status: 503 });
         const result = respond(req.method() + ' ' + url.pathname, req, url);
         return route.fulfill(result || { status: 404 });
     });
     return page;
 }
+
+for (const name of ['sources', 'error-503-auth', 'posts', 'blacklist', 'moderator']) {
+    test('Выход очищает оба хранилища — ' + name, async t => {
+        const page = await setup(t, () => ({ json: [] }), name === 'error-503-auth' ? null : undefined);
+        await page.goto(base + name + '.html');
+        await page.evaluate(() => localStorage.setItem('rss_token', 'test'));
+        await page.getByRole('link', { name: /^Выйти/ }).or(page.getByRole('button', { name: /^Выйти/ })).click();
+        await page.waitForURL('**/login.html');
+        assert.equal(await page.evaluate(() => localStorage.getItem('rss_token') || sessionStorage.getItem('rss_token')), null);
+        await page.goto(base + 'posts.html');
+        await page.waitForURL('**/login.html');
+    });
+}
+
+test('Профиль соответствует текущей учётной записи', async t => {
+    for (const admin of [false, true]) {
+        const email = admin ? 'admin@example.org' : 'ivan.petrov@example.org';
+        const page = await setup(t, () => ({ json: [] }), { email, role: admin ? 'admin' : 'user' });
+        for (const name of ['sources', 'posts', 'error-503-auth', ...(admin ? ['moderator', 'blacklist'] : [])]) {
+            await page.goto(base + name + '.html');
+            await page.getByText(email, { exact: true }).waitFor();
+            assert.equal(await page.innerText('[data-user-role]'), admin ? 'Модератор' : 'Читатель');
+            assert.equal(await page.innerText('[data-user-avatar]'), admin ? 'AD' : 'IP');
+            for (const link of await page.locator('[data-admin-only]').all()) {
+                assert.equal(await link.isVisible(), admin);
+            }
+        }
+    }
+});
+
+test('На телефоне фильтры помещаются и доступны', async t => {
+    const page = await setup(t, () => ({ json: [] }), { email: 'user@example.org', role: 'user' });
+    await page.goto(base + 'index.html');
+    await page.waitForSelector('.auth-user-email');
+    for (const width of [390, 320, 360, 430, 520]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        await page.locator('.periods label').last().click();
+        assert.ok(await page.isChecked('.periods label:last-child input'));
+    }
+    await page.click('.auth-user .login-button');
+    await page.waitForSelector('.login-button:not([data-logout])');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('rss_token')), null);
+});
+
+test('Подсказка в редакторе исчезает после заполнения обоих полей', async t => {
+    const page = await setup(t, () => {});
+    await page.goto(base + 'editor.html');
+    await page.click('.editor-button-primary');
+    await page.fill('.editor-title', 'Заголовок');
+    assert.match(await page.innerText('#editor-info'), /Введите/);
+    await page.fill('.editor-text', 'Текст');
+    assert.equal(await page.innerText('#editor-info'), '');
+});
 
 test('Создание, загрузка, редактирование и удаление своего поста', async t => {
     let post;
@@ -67,6 +127,8 @@ test('Ошибка создания оставляет текст в редак�
     await page.click('.editor-button-primary');
     await page.getByText(/не удалось/i).waitFor();
     assert.equal(await page.innerText('.editor-text'), 'Сохранить текст');
+    await page.fill('.editor-title', 'Уточнённый заголовок');
+    assert.match(await page.innerText('#editor-info'), /не удалось/i);
     assert.equal(await page.isEnabled('.editor-button-primary'), true);
 });
 

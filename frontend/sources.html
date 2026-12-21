@@ -23,10 +23,10 @@
         <input id="source-search" type="search" aria-label="Поиск по названию или адресу источника" placeholder="Поиск по названию или URL...">
     </label>
     <div class="admin-profile">
-        <span class="admin-profile-badge">Админ-панель</span>
-        <span class="admin-avatar" aria-hidden="true">АС</span>
-        <span><strong>Анна Смирнова</strong><small>Модератор</small></span>
-        <a class="admin-button admin-icon-button" href="index.html" aria-label="Выйти" title="Выйти"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#logout"></use></svg></a>
+        <span class="admin-profile-badge" data-admin-only hidden>Админ-панель</span>
+        <span class="admin-avatar" aria-hidden="true" data-user-avatar></span>
+        <span><strong data-user-email>Профиль</strong><small data-user-role></small></span>
+        <a class="admin-button admin-icon-button" href="login.html" data-logout aria-label="Выйти" title="Выйти"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#logout"></use></svg></a>
     </div>
 </header>
 
@@ -36,13 +36,13 @@
             <p class="admin-nav-heading">Управление</p>
             <a href="sources.html" aria-current="page"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#rss"></use></svg> RSS-источники</a>
             <a href="posts.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#post"></use></svg> Собственные посты</a>
-            <a href="blacklist.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#hidden"></use></svg> Скрытые новости (Чёрный список)</a>
+            <a data-admin-only hidden href="blacklist.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#hidden"></use></svg> Скрытые новости (Чёрный список)</a>
         </nav>
         <a class="admin-back" href="index.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#arrow-left"></use></svg> К публичной ленте</a>
     </aside>
 
     <main class="admin-main">
-        <p class="admin-breadcrumb"><a href="moderator.html">Админ-панель</a> <span aria-hidden="true">/</span> <strong>RSS-источники</strong></p>
+        <p class="admin-breadcrumb" data-admin-only hidden><a href="moderator.html">Админ-панель</a> <span aria-hidden="true">/</span> <strong>RSS-источники</strong></p>
         <div class="sources-heading">
             <div>
                 <h1>Управление RSS-источниками</h1>

@@ -96,12 +96,21 @@ articleInput.addEventListener('change', () => {
         }
     }
 
+    const requiredMessage = 'Введите заголовок и текст поста.';
+    function clearRequiredMessage() {
+        if (info.textContent === requiredMessage && title.value.trim() && editor.textContent.trim()) {
+            info.textContent = '';
+        }
+    }
+    title.addEventListener('input', clearRequiredMessage);
+    editor.addEventListener('input', clearRequiredMessage);
+
     save.addEventListener('click', async () => {
         if (save.disabled) return;
         const clean = document.createElement('div');
         copyContent(editor, clean);
         if (!title.value.trim() || !clean.textContent.trim()) {
-            info.textContent = 'Введите заголовок и текст поста.';
+            info.textContent = requiredMessage;
             return;
         }
         const data = { title: title.value.trim(), content_html: clean.innerHTML };

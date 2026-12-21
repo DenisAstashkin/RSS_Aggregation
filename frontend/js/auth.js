@@ -64,14 +64,29 @@ async function fetchMe() {
   }
 }
 
-// Любая кнопка «Выйти» сбрасывает токен (срабатывает раньше обработчиков navigation.js)
+// Выход доступен даже без ответа /users/me на странице ошибки 503.
 document.addEventListener('click', (e) => {
-  if (e.target.closest('.logout-btn, .posts-icon-button[aria-label="Выйти"]')) {
+  if (e.target.closest('[data-logout]')) {
     e.preventDefault();
-    e.stopImmediatePropagation();
     Auth.logout();
   }
-}, true);
+});
+
+function renderProfile(me) {
+  const email = me.email || '';
+  const login = email.split('@')[0];
+  const parts = login.split(/[._+-]+/).filter(Boolean);
+  const initials = parts.length > 1 ? parts[0][0] + parts[1][0] : login.slice(0, 2);
+  const name = document.querySelector('[data-user-email]');
+  const role = document.querySelector('[data-user-role]');
+  const avatar = document.querySelector('[data-user-avatar]');
+  if (name) name.textContent = name.title = email;
+  if (role) role.textContent = me.role === 'admin' ? 'Модератор' : 'Читатель';
+  if (avatar) avatar.textContent = initials.toUpperCase();
+  if (me.role === 'admin') {
+    document.querySelectorAll('[data-admin-only]').forEach(el => el.removeAttribute('hidden'));
+  }
+}
 
 // protectedPage: нужен вход; adminOnly: нужен вход и роль admin
 async function initAuthUi({ protectedPage = false, adminOnly = false } = {}) {
@@ -91,6 +106,7 @@ async function initAuthUi({ protectedPage = false, adminOnly = false } = {}) {
     return;
   }
 
+  renderProfile(me);
   const btn = document.querySelector('.login-button');
   if (btn) {
     const box = document.createElement('div');
@@ -102,6 +118,6 @@ async function initAuthUi({ protectedPage = false, adminOnly = false } = {}) {
     box.append(who, btn);
     btn.textContent = 'Выйти';
     btn.href = '#';
-    btn.addEventListener('click', (e) => { e.preventDefault(); Auth.logout(); });
+    btn.dataset.logout = '';
   }
 }

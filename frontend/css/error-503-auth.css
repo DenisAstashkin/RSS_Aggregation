@@ -19,7 +19,7 @@
 .dashboard-link:hover { background: rgba(11, 75, 158, .14); }
 .dashboard-link svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .profile-summary { min-height: 36px; display: flex; align-items: center; gap: 10px; padding-left: 16px; border-left: 1px solid var(--color-border); }
-.profile-avatar { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; background: #EEF2F7; }
+.profile-avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; background: #EEF2F7; color: var(--color-primary); font-size: 12px; font-weight: 600; }
 .profile-copy { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
 .profile-copy strong { color: var(--color-text); font-size: 13px; font-weight: 600; }
 .profile-copy > span { color: var(--color-text-muted); font-size: 11px; }

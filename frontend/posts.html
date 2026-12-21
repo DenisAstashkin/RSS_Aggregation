@@ -20,14 +20,14 @@
         <input type="search" aria-label="Поиск по заголовкам публикаций" placeholder="Поиск по заголовкам публикаций...">
     </div>
     <div class="posts-header-controls">
-        <span class="posts-dashboard">
+        <span class="posts-dashboard" data-admin-only hidden>
             <svg class="posts-icon" aria-hidden="true"><use href="assets/icons/publications.svg#dashboard"></use></svg>
             Панель управления
         </span>
         <div class="posts-profile">
-            <span class="posts-avatar" aria-hidden="true">АС</span>
-            <span><strong>Анна Смирнова</strong><small>Модератор</small></span>
-            <button class="posts-button posts-icon-button" type="button" aria-label="Выйти" title="Выйти">
+            <span class="posts-avatar" aria-hidden="true" data-user-avatar></span>
+            <span><strong data-user-email>Профиль</strong><small data-user-role></small></span>
+            <button class="posts-button posts-icon-button" type="button" data-logout aria-label="Выйти" title="Выйти">
                 <svg class="posts-icon" aria-hidden="true"><use href="assets/icons/publications.svg#logout"></use></svg>
             </button>
         </div>
@@ -39,7 +39,7 @@
             <p class="admin-nav-heading">Управление</p>
             <a href="sources.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#rss"></use></svg> RSS-источники</a>
             <a href="posts.html" aria-current="page"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#post"></use></svg> Собственные посты</a>
-            <a href="blacklist.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#hidden"></use></svg> Скрытые новости (Чёрный список)</a>
+            <a data-admin-only hidden href="blacklist.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#hidden"></use></svg> Скрытые новости (Чёрный список)</a>
         </nav>
         <a class="admin-back" href="index.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#arrow-left"></use></svg> К публичной ленте</a>
     </aside>
