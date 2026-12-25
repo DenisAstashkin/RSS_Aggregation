@@ -18,6 +18,8 @@
     --grid-gap: 24px;
 }
 * { box-sizing: border-box; }
+[data-admin-only][hidden] { display: none !important; }
+[data-user-email] { display: block; max-width: min(180px, 45vw); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 body { margin: 0; min-height: 100vh; background: var(--color-bg); color: var(--color-text); font: 14px var(--font-body); }
 h1, h2, h3 { font-family: var(--font-heading); }
 button, input, select, textarea { font: inherit; }

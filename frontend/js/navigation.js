@@ -5,7 +5,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const bind = (selector, url) => document.querySelectorAll(selector).forEach(el => {
     el.addEventListener('click', e => { e.preventDefault(); go(url); });
   });
-  bind('.logout-btn, .posts-icon-button[aria-label="Выйти"]', 'index.html');
   bind('.btn-edit', 'editor.html');
   bind('.posts-dashboard', 'moderator.html');
   if (page === 'blacklist.html') bind('a[href="#"]:not(.title-cell a)', 'moderator.html');

@@ -23,10 +23,10 @@
         <input id="source-search" type="search" aria-label="Поиск по названию или адресу источника" placeholder="Поиск по названию или URL...">
     </label>
     <div class="admin-profile">
-        <span class="admin-profile-badge">Админ-панель</span>
-        <span class="admin-avatar" aria-hidden="true">АС</span>
-        <span><strong>Анна Смирнова</strong><small>Модератор</small></span>
-        <a class="admin-button admin-icon-button" href="index.html" aria-label="Выйти" title="Выйти"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#logout"></use></svg></a>
+        <span class="admin-profile-badge" data-admin-only hidden>Админ-панель</span>
+        <span class="admin-avatar" aria-hidden="true" data-user-avatar></span>
+        <span><strong data-user-email>Профиль</strong><small data-user-role></small></span>
+        <a class="admin-button admin-icon-button" href="login.html" data-logout aria-label="Выйти" title="Выйти"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#logout"></use></svg></a>
     </div>
 </header>
 
@@ -36,20 +36,20 @@
             <p class="admin-nav-heading">Управление</p>
             <a href="sources.html" aria-current="page"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#rss"></use></svg> RSS-источники</a>
             <a href="posts.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#post"></use></svg> Собственные посты</a>
-            <a href="blacklist.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#hidden"></use></svg> Скрытые новости (Чёрный список)</a>
+            <a data-admin-only hidden href="blacklist.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#hidden"></use></svg> Скрытые новости (Чёрный список)</a>
         </nav>
         <a class="admin-back" href="index.html"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#arrow-left"></use></svg> К публичной ленте</a>
     </aside>
 
     <main class="admin-main">
-        <p class="admin-breadcrumb"><a href="moderator.html">Админ-панель</a> <span aria-hidden="true">/</span> <strong>RSS-источники</strong></p>
+        <p class="admin-breadcrumb" data-admin-only hidden><a href="moderator.html">Админ-панель</a> <span aria-hidden="true">/</span> <strong>RSS-источники</strong></p>
         <div class="sources-heading">
             <div>
                 <h1>Управление RSS-источниками</h1>
                 <p>Добавляйте и обновляйте ленты для университетского агрегатора.</p>
             </div>
             <div class="sources-actions">
-                <button id="refresh-all" class="admin-button" type="button"><img class="admin-icon" src="assets/icons/rss-refresh.svg" alt=""> Обновить все ленты</button>
+                <button id="refresh-all" class="admin-button" type="button"><img class="admin-icon" src="assets/icons/rss-refresh.svg" alt=""> Обновить список</button>
                 <button id="add-source" class="admin-button admin-primary" type="button"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#plus"></use></svg> Добавить источник</button>
             </div>
         </div>
@@ -75,7 +75,7 @@
             <p id="empty-sources" class="sources-empty" hidden></p>
         </section>
         <p id="source-message" class="sources-message" role="status"></p>
-        <noscript><p>Для работы с демонстрационными источниками включите JavaScript.</p></noscript>
+        <noscript><p>Для работы с источниками включите JavaScript.</p></noscript>
     </main>
 </div>
 
@@ -95,14 +95,6 @@
             <button id="check-source" class="admin-button" type="button">Проверить</button>
         </div>
         <p id="check-message" class="sources-check-message" role="status"></p>
-        <section id="source-preview" class="sources-preview" aria-labelledby="preview-title" hidden>
-            <h3 id="preview-title">Пример предпросмотра</h3>
-            <ul>
-                <li>Открылась регистрация на научную конференцию</li>
-                <li>Опубликовано расписание университетских мероприятий</li>
-                <li>Подведены итоги студенческой олимпиады</li>
-            </ul>
-        </section>
         <footer class="sources-dialog-actions">
             <button class="admin-button" type="button" data-close>Отмена</button>
             <button id="save-source" class="admin-button admin-primary" type="submit" disabled>Сохранить</button>
@@ -110,9 +102,28 @@
     </form>
 </dialog>
 
-<dialog id="delete-dialog" class="sources-dialog" aria-labelledby="delete-title">
+<dialog id="edit-dialog" class="sources-dialog" aria-labelledby="edit-title">
+    <form id="edit-form">
+        <h2 id="edit-title">Изменить источник</h2>
+        <label for="edit-name">Название</label>
+        <input id="edit-name" required maxlength="255" autofocus>
+        <label for="edit-status">Автоматическое обновление</label>
+        <select id="edit-status" class="admin-button">
+            <option value="active">Включено</option>
+            <option value="disabled">Отключено</option>
+        </select>
+        <p id="edit-error" role="alert"></p>
+        <footer class="sources-dialog-actions">
+            <button type="button" class="admin-button" data-close>Отмена</button>
+            <button type="submit" class="admin-button admin-primary">Сохранить</button>
+        </footer>
+    </form>
+</dialog>
+
+<dialog id="delete-dialog" class="sources-dialog" aria-labelledby="delete-title" aria-describedby="delete-message">
     <h2 id="delete-title">Удалить RSS-источник?</h2>
     <p id="delete-message"></p>
+    <div id="delete-error" role="alert"></div>
     <div class="sources-dialog-actions">
         <button class="admin-button" type="button" data-close autofocus>Отмена</button>
         <button id="confirm-delete" class="admin-button admin-danger" type="button">Удалить</button>
@@ -127,7 +138,7 @@
         <td><span class="sources-status"></span></td>
         <td>
             <div class="sources-actions">
-                <button class="admin-button admin-icon-button" type="button" data-action="refresh" title="Обновить сейчас"><img class="admin-icon" src="assets/icons/rss-refresh.svg" alt=""></button>
+                <button class="admin-button admin-icon-button" type="button" data-action="edit" title="Изменить источник"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#edit"></use></svg></button>
                 <button class="admin-button admin-icon-button sources-delete" type="button" data-action="delete" title="Удалить"><svg class="admin-icon" aria-hidden="true"><use href="assets/icons/publications.svg#trash"></use></svg></button>
             </div>
         </td>

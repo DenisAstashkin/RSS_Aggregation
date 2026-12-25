@@ -4,3 +4,7 @@
 input::-ms-reveal, input::-ms-clear { display: none; }
 .auth-user { display: flex; align-items: center; justify-content: flex-end; gap: 12px; white-space: nowrap; margin-left: auto; justify-self: end; }
 .auth-user-email { font-size: 14px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 680px) {
+    .auth-user { max-width: 100%; min-width: 0; }
+    .auth-user .login-button { flex-shrink: 0; }
+}
