@@ -385,3 +385,101 @@ def test_permanent_group_and_reimport_race(source_database: Engine) -> None:
         assert save_new_items(db,1,[first,replace(first,guid="again")])==0
         assert save_new_items(db,3,[second])==0
         assert save_new_items(db,1,[ParsedItem("Different","https://example.org/other","",None,"different")])==1
+
+def test_pg_upgrade_preserves_legacy_records_and_closes_global_hide_aliases():
+    """Migrate the actual old dev schema; never turn a reader hide into a global hide."""
+    url = getenv("RSS_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Set RSS_TEST_DATABASE_URL to run the legacy PostgreSQL migration check")
+    schema = f"rss_upgrade_{uuid4().hex}"
+    engine = create_engine(url, connect_args={"options": f"-csearch_path={schema}"})
+    directory = Path(__file__).resolve().parents[1] / "migrations"
+    files = sorted(directory.glob("*.sql"))
+    def projection(db, query):
+        return [tuple(row) for row in db.execute(text(query))]
+    old_queries = {
+        "users": "SELECT id,email,password_hash,role,created_at FROM users ORDER BY id",
+        "sources": "SELECT id,user_id,url,title,last_parsed_at,created_at FROM sources ORDER BY id",
+        "news": "SELECT id,source_id,external_id,title,summary,link,published_at,created_at FROM news_items ORDER BY id",
+        "posts": "SELECT id,user_id,title,content_html,created_at,updated_at FROM posts ORDER BY id",
+        "hides": "SELECT id,user_id,source_id,external_id,hidden_at FROM hidden_news ORDER BY id",
+    }
+    try:
+        with engine.begin() as db:
+            db.execute(CreateSchema(schema))
+            db.exec_driver_sql(files[0].read_text(encoding="utf-8-sig"))
+            db.exec_driver_sql("""
+                INSERT INTO users(email,password_hash,role) VALUES
+                ('admin@upgrade.invalid','synthetic','admin'),
+                ('alice@upgrade.invalid','synthetic','user'),
+                ('bob@upgrade.invalid','synthetic','user');
+                INSERT INTO sources(user_id,url,title,status,last_parsed_at) VALUES
+                (1,'https://shared.invalid/rss','A','active','2026-01-01T01:00:00Z'),
+                (2,'https://shared.invalid/rss','B','active','2026-01-01T02:00:00Z'),
+                (3,'https://shared.invalid/rss','C','active','2026-01-01T03:00:00Z'),
+                (3,'https://other.invalid/rss','Other','disabled','2026-01-01T04:00:00Z'),
+                (2,'https://error.invalid/rss','Retry','error','2026-01-01T05:00:00Z');
+                INSERT INTO news_items(source_id,external_id,title,summary,link,published_at) VALUES
+                (1,'g1','A','a','https://linked.invalid/l1','2026-01-01T00:00:00Z'),
+                (2,'g1','B','b','https://linked.invalid/l2','2026-01-01T00:00:00Z'),
+                (3,'g2','C','c','https://linked.invalid/l2','2026-01-01T00:00:00Z'),
+                (4,'g2','Other','d','https://linked.invalid/l2','2026-01-01T00:00:00Z'),
+                (2,'private','Only Alice','e','https://linked.invalid/private','2026-01-01T00:00:00Z'),
+                (3,'private','Bob copy','f','https://linked.invalid/private','2026-01-01T00:00:00Z'),
+                (5,'retry','Retry item','g','https://error.invalid/story','2026-01-01T00:00:00Z'),
+                (1,'restored','Previously restored','h','https://linked.invalid/restored','2026-01-01T00:00:00Z');
+                INSERT INTO hidden_news(user_id,source_id,external_id,hidden_at) VALUES
+                (1,1,'g1','2026-01-02T01:00:00Z'),
+                (1,1,'no-longer-present','2026-01-03T02:00:00Z'),
+                (2,2,'private','2026-01-04T03:00:00Z'),
+                (1,1,'restored','2026-01-04T04:00:00Z');
+                INSERT INTO posts(user_id,title,content_html) VALUES
+                (1,'Admin to publish','<p>Published after migration one</p>'),
+                (1,'Admin old private','<p>Keep private</p>'),
+                (2,'Reader old private','<p>Keep user data</p>');
+            """)
+            before = {table: projection(db, sql) for table, sql in old_queries.items()}
+            db.exec_driver_sql(files[1].read_text(encoding="utf-8-sig"))
+            assert db.scalar(text("SELECT COUNT(*) FROM posts WHERE published_at IS NOT NULL")) == 0
+            # The intermediate deployed schema already supports publications.
+            db.exec_driver_sql("UPDATE posts SET published_at='2026-01-05T01:00:00Z' WHERE id=1")
+            db.exec_driver_sql(files[2].read_text(encoding="utf-8-sig"))
+            # A site may have already applied migrations one and two and then
+            # restored a group. Keep its old personal audit row but remove the
+            # current global marker exactly as the moderator restore did.
+            assert db.scalar(text("SELECT COUNT(*) FROM global_hidden_rss WHERE external_id='restored'")) == 1
+            db.exec_driver_sql("DELETE FROM global_hidden_rss WHERE external_id='restored'")
+            for migration in files[3:]:
+                db.exec_driver_sql(migration.read_text(encoding="utf-8-sig"))
+            assert before == {table: projection(db, sql) for table, sql in old_queries.items()}
+            assert projection(db, "SELECT id,status,last_poll_failed FROM sources ORDER BY id") == [
+                (1,"active",False),(2,"active",False),(3,"active",False),(4,"disabled",False),(5,"active",True)]
+            assert projection(db, "SELECT id,published_at IS NOT NULL FROM posts ORDER BY id") == [
+                (1,True),(2,False),(3,False)]
+            # These three rows form one transitive GUID/link group within one RSS URL.
+            # The same link/GUID in another feed and Alice's old personal hide
+            # must never be made globally hidden by the upgrade.
+            blocked = projection(db, """
+                SELECT i.id, MIN(g.hidden_at) FROM news_items i
+                JOIN sources s ON s.id=i.source_id
+                JOIN global_hidden_rss g ON g.feed_url=s.url
+                AND (g.external_id=i.external_id OR (g.link<>'' AND g.link=i.link))
+                GROUP BY i.id ORDER BY i.id
+            """)
+            assert [row[0] for row in blocked] == [1,2,3]
+            assert all(row[1] == datetime(2026,1,2,1,tzinfo=UTC) for row in blocked)
+            assert db.scalar(text("SELECT COUNT(*) FROM global_hidden_rss WHERE external_id='no-longer-present'")) == 1
+            assert db.scalar(text("SELECT COUNT(*) FROM deleted_rss")) == 0
+            assert db.scalar(text("SELECT COUNT(*) FROM global_hidden_rss WHERE external_id='private'")) == 0
+            assert db.scalar(text("SELECT COUNT(*) FROM global_hidden_rss WHERE external_id='restored'")) == 0
+            hidden_before = projection(db, "SELECT * FROM global_hidden_rss ORDER BY key")
+            # Re-running the final corrective migration is safe, including on a
+            # locally deployed installation whose first two migrations are applied.
+            db.exec_driver_sql(files[-1].read_text(encoding="utf-8-sig"))
+            assert projection(db, "SELECT * FROM global_hidden_rss ORDER BY key") == hidden_before
+    finally:
+        try:
+            with engine.begin() as db:
+                db.execute(DropSchema(schema, cascade=True, if_exists=True))
+        finally:
+            engine.dispose()

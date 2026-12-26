@@ -42,6 +42,16 @@ def _hidden_match(url, guid, link):
 def _records(viewer: User | None, hidden: bool = False):
     match = _hidden_match(Source.url, NewsItem.external_id, NewsItem.link)
     blocked = exists().where(match)
+    # Keep exact legacy personal hides for their owner without propagating
+    # them to other subscriptions or reducing what a moderator can moderate.
+    personal_blocked = false()
+    if viewer is not None and viewer.role != "admin":
+        personal_blocked = exists().where(
+            Source.user_id == viewer.id,
+            HiddenNews.user_id == viewer.id,
+            HiddenNews.source_id == NewsItem.source_id,
+            HiddenNews.external_id == NewsItem.external_id,
+        ).correlate(Source, NewsItem)
     rss_hidden_at = select(func.min(GlobalHiddenRSS.hidden_at)).where(match).correlate(Source, NewsItem).scalar_subquery()
     rss = (select(literal("rss").label("kind"), NewsItem.id, _category().label("category"),
                   Source.id.label("source_id"), Source.title.label("source_title"),
@@ -50,7 +60,7 @@ def _records(viewer: User | None, hidden: bool = False):
                   cast(None, Text).label("cover_data_url"), literal(False).label("editable"))
            .select_from(NewsItem).join(Source, Source.id == NewsItem.source_id)
            .join(User, User.id == Source.user_id)
-           .where(_scope(viewer), blocked if hidden else ~blocked))
+           .where(_scope(viewer), blocked if hidden else and_(~blocked, ~personal_blocked)))
     posts = (select(literal("post"), Post.id, literal("university"), cast(None, Integer),
                     literal("Новости университета"), cast(None, Text), Post.title,
                     Post.content_html, cast(None, Text), Post.published_at, Post.created_at,
