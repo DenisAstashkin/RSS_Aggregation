@@ -198,3 +198,11 @@
 .editor-text blockquote { border-left: 3px solid var(--color-primary); padding-left: 14px; margin: 12px 0; }
 .editor-text a { color: var(--color-primary); text-decoration: underline; }
 .editor-tools button[aria-pressed="true"] { background: var(--color-primary-light); color: var(--color-primary); }
+
+.editor-actions { align-items: center; }
+.editor-kind { display: inline-flex; align-items: center; line-height: 1.25; color: var(--color-text-secondary);
+  background: var(--color-bg); border-radius: 8px; padding: 6px 10px; }
+.editor-content > [role=status]:empty { display: none; }
+
+.editor-remove-cover { position:absolute; top:12px; right:12px; }
+.editor-remove-cover[hidden] { display:none; }

@@ -22,15 +22,22 @@ const confirmDelete = document.querySelector('#confirm-delete');
 const cancelDelete = deleteDialog.querySelector('[data-close]');
 let sourceToDelete;
 let checkedUrl = '';
+let pageNumber=1, checkRevision=0, refreshing=false;
+const pageSize=6;
+const preview=document.querySelector('#source-preview');
+const checkButton=document.querySelector('#check-source');
+const sourceDescription=document.querySelector('#source-description');
+const editDescription=document.querySelector('#edit-description');
+const fmtTime=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Samara'});
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', {
-    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    day: '2-digit', month: 'short', year: 'numeric',
     timeZone: 'Europe/Samara'
 });
 
 // GET и POST возвращают одинаковые поля источника.
-function toSource({ id, title, url, last_parsed_at, status }) {
-    return { id, name: title || url, url, updated: last_parsed_at, status };
+function toSource({ id, title, url, last_parsed_at, status, description="", last_poll_failed=false }) {
+    return { id, name: title || url, url, updated: last_parsed_at, status, description, failed:last_poll_failed };
 }
 
 async function loadSources() {
@@ -82,10 +89,14 @@ function renderSources(focusSource) {
         name.toLowerCase().includes(query) || url.toLowerCase().includes(query)
     );
 
+    const pages=Math.max(1,Math.ceil(visibleSources.length/pageSize));
+    pageNumber=Math.min(pageNumber,pages);
+    const start=(pageNumber-1)*pageSize;
     rows.replaceChildren();
-    for (const source of visibleSources) {
+    for (const source of visibleSources.slice(start,start+pageSize)) {
         const row = rowTemplate.content.firstElementChild.cloneNode(true);
         row.querySelector('.sources-name').textContent = source.name;
+        row.querySelector('.sources-description').textContent=source.description;
 
         const link = row.querySelector('.sources-url');
         link.href = source.url;
@@ -96,6 +107,7 @@ function renderSources(focusSource) {
         if (source.updated) {
             date.dateTime = source.updated;
             date.textContent = dateFormat.format(new Date(source.updated));
+            row.querySelector(".sources-clock").textContent=fmtTime.format(new Date(source.updated));
         } else {
             date.textContent = '—';
         }
@@ -103,7 +115,7 @@ function renderSources(focusSource) {
         const status = row.querySelector('.sources-status');
         if (source.status === 'disabled') {
             status.textContent = 'Отключён';
-        } else if (source.status === 'active') {
+        } else if (source.status === 'active' && !source.failed) {
             status.textContent = 'Активен';
             status.classList.add('sources-active');
         } else {
@@ -111,11 +123,16 @@ function renderSources(focusSource) {
             status.classList.add('sources-error');
         }
 
+        const refresh=row.querySelector('[data-action="refresh"]');
+        refresh.disabled=source.status==='disabled';
+        refresh.setAttribute('aria-label','Обновить сейчас «'+source.name+'»');
+        refresh.addEventListener('click',()=>refreshFeeds([source]));
         const edit = row.querySelector('[data-action="edit"]');
         edit.setAttribute('aria-label', 'Изменить источник «' + source.name + '»');
         edit.addEventListener('click', () => {
             editing = source;
             editName.value = source.name;
+            editDescription.value=source.description;
             editStatus.value = source.status;
             editError.textContent = '';
             editDialog.showModal();
@@ -135,36 +152,69 @@ function renderSources(focusSource) {
     }
 
     count.textContent = sources.length;
+    document.querySelector('#sources-total').textContent='Показано '+(visibleSources.length?start+1:0)+'–'+Math.min(start+pageSize,visibleSources.length)+' из '+visibleSources.length+' источников';
+    renderPager(document.querySelector('#sources-pager'),pages,pageNumber,n=>{pageNumber=n;renderSources();});
 
     empty.hidden = visibleSources.length > 0;
     empty.textContent = sources.length ? 'По вашему запросу ничего не найдено.' : 'Нет добавленных источников.';
 }
 
 function resetCheck() {
-    checkedUrl = '';
+    checkedUrl = ''; checkRevision++; checkButton.disabled=false; preview.hidden=true;
+    preview.querySelector('ul').replaceChildren();
     save.disabled = true;
     checkMessage.textContent = '';
     sourceUrl.setCustomValidity('');
 }
 
-function checkUrl() {
+async function checkUrl() {
     resetCheck();
     if (!sourceUrl.reportValidity()) return;
-
-    const url = new URL(sourceUrl.value);
-    if (sources.some(source => new URL(source.url).href === url.href)) {
-        sourceUrl.setCustomValidity('Этот источник уже подключён.');
-        sourceUrl.reportValidity();
-        return;
+    let url;
+    try{url=new URL(sourceUrl.value);}catch{return;}
+    if(sources.some(source=>{try{return new URL(source.url).href===url.href;}catch{return false;}})){
+        sourceUrl.setCustomValidity('Этот источник уже подключён.'); sourceUrl.reportValidity(); return;
     }
-
-    checkedUrl = url.href;
-    save.disabled = false;
-    checkMessage.textContent = 'Формат ссылки верный. Сервер проверит ленту при сохранении.';
+    const revision=checkRevision;
+    checkButton.disabled=true; checkMessage.textContent='Проверяем RSS/Atom на сервере…';
+    try {
+        const result=await requestApi('/sources/preview','POST',{url:url.href});
+        if(revision!==checkRevision||!sourceDialog.open)return;
+        if(!Array.isArray(result.headlines))throw new Error('Некорректный ответ сервера');
+        const list=preview.querySelector('ul');
+        for(const headline of result.headlines){const li=document.createElement('li');li.textContent=headline;list.append(li);}
+        if(!result.headlines.length){const li=document.createElement('li');li.textContent='Лента корректна, пока нет новостей.';list.append(li);}
+        preview.hidden=false;
+        checkedUrl=url.href; save.disabled=false;
+        checkMessage.textContent='Лента доступна. Найдено записей: '+result.total+'.';
+    }catch(error){
+        if(revision===checkRevision && sourceDialog.open)checkMessage.textContent='Не удалось прочитать RSS/Atom-ленту. Проверьте адрес.';
+    }finally{if(revision===checkRevision)checkButton.disabled=false;}
 }
-
-search.addEventListener('input', () => renderSources());
-refreshAll.addEventListener('click', loadSources);
+async function refreshFeeds(selected){
+    if(refreshing)return;
+    const active=selected.filter(s=>s.status!=='disabled');
+    if(!active.length){message.textContent='Нет активных лент для обновления.';return;}
+    refreshing=true;rows.inert=true;refreshAll.disabled=addButton.disabled=search.disabled=true;
+    let done=0,added=0,failed=0,busy=0;
+    try{
+        // Up to three independent network requests at a time; every result is real worker output.
+        for(let i=0;i<active.length;i+=3){
+            message.textContent='Обновляем ленты: '+done+' из '+active.length+'…';
+            const results=await Promise.all(active.slice(i,i+3).map(async s=>{
+                try{return await requestApi('/sources/'+s.id+'/refresh','POST');}
+                catch{return {result:'error',new_items:0};}
+            }));
+            for(const r of results){done++;added+=r.new_items||0;if(r.result==='error')failed++;if(r.result==='busy')busy++;}
+        }
+        await loadSources();
+        message.textContent='Обновлено: '+(done-failed-busy)+' из '+active.length+'. Новых новостей: '+added+
+            (failed?'. Ошибок: '+failed:'')+(busy?'. Уже обновляются: '+busy:'')+'.';
+    } finally {refreshing=false;rows.inert=false;refreshAll.disabled=addButton.disabled=search.disabled=false;}
+}
+search.addEventListener('input',()=>{pageNumber=1;renderSources();});
+refreshAll.addEventListener('click',()=>refreshFeeds(sources));
+sourceDialog.addEventListener('close',()=>resetCheck());
 
 const editDialog = document.querySelector('#edit-dialog');
 const editForm = document.querySelector('#edit-form');
@@ -188,6 +238,7 @@ editForm.addEventListener('submit', async event => {
     // Отправляем только изменённые поля, чтобы не перезаписать остальные.
     const changes = {};
     if (title !== editing.name) changes.title = title;
+    if (editDescription.value.trim() !== editing.description) changes.description = editDescription.value.trim();
     if (editStatus.value !== editing.status) changes.status = editStatus.value;
     if (!Object.keys(changes).length) {
         editDialog.close();
@@ -262,7 +313,8 @@ form.addEventListener('submit', async event => {
                 Authorization: 'Bearer ' + Auth.token,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ title: name, url: checkedUrl })
+            body: JSON.stringify({ title: name, url: checkedUrl, ...(sourceDescription.value.trim()?{description:sourceDescription.value.trim()}: {}) }),
+            signal: AbortSignal.timeout(15000)
         });
         if (response.status === 401) {
             Auth.logout();
@@ -283,6 +335,7 @@ form.addEventListener('submit', async event => {
         const source = toSource(await response.json());
         sources.unshift(source);
         search.value = '';
+        pageNumber=1;
         renderSources();
         sourceDialog.close();
         message.textContent = 'Источник «' + source.name + '» добавлен.';

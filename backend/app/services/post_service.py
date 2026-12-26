@@ -1,5 +1,6 @@
 """Бизнес-логика пользовательских постов: CRUD с проверкой владельца."""
 import logging
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -75,7 +76,9 @@ def get_post(db: Session, user_id: int, post_id: int) -> Post:
 
 def create_post(db: Session, user_id: int, data: PostCreate) -> Post:
     """Создаёт пост от имени пользователя."""
-    post: Post = Post(user_id=user_id, title=data.title, content_html=data.content_html)
+    post: Post = Post(user_id=user_id, title=data.title, content_html=data.content_html, cover_data_url=data.cover_data_url)
+    if data.publish:
+        post.published_at = datetime.now(timezone.utc)
     db.add(post)
     _save(db, "создание поста", post)
     logger.info("[INFO] Создан пост id=%s (user_id=%s)", post.id, user_id)
@@ -106,7 +109,13 @@ def update_post(db: Session, user_id: int, post_id: int, data: PostUpdate) -> Po
     """Редактирует title и/или content_html своего поста."""
     post: Post = get_post(db, user_id, post_id)
 
-    changes: dict[str, Any] = data.model_dump(exclude_none=True)
+    changes: dict[str, Any] = data.model_dump(exclude_none=True, exclude={"publish", "cover_data_url"})
+    if "cover_data_url" in data.model_fields_set:
+        post.cover_data_url = data.cover_data_url
+    if data.publish is True and post.published_at is None:
+        post.published_at = datetime.now(timezone.utc)
+    elif data.publish is False:
+        post.published_at = None
     for field, value in changes.items():
         setattr(post, field, value)
 

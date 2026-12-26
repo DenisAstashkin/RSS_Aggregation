@@ -278,15 +278,6 @@
 .posts-pagination-gap { display: grid; place-items: center; border: 1px solid var(--color-border); color: var(--color-text); }
 .posts-pagination .posts-button[aria-current] { color: var(--color-white); background: var(--color-primary); border-color: transparent; }
 
-.posts-total-published, .posts-total-draft,
-.posts-content:has([value="published"]:checked) tr[data-status="draft"],
-.posts-content:has([value="draft"]:checked) tr[data-status="published"],
-.posts-content:has([value="published"]:checked, [value="draft"]:checked) .posts-total,
-.posts-content:has([value="published"]:checked, [value="draft"]:checked) .posts-pagination { display: none; }
-
-.posts-content:has([value="published"]:checked) .posts-total-published,
-.posts-content:has([value="draft"]:checked) .posts-total-draft { display: inline; }
-
 @media (max-width: 1170px) {
     .posts-toolbar, .posts-filters { flex-wrap: wrap; }
     .posts-search { width: min(100%, 442px); }
@@ -308,3 +299,37 @@
 @media (max-width: 500px) {
     .posts-header-controls { flex-wrap: wrap; }
 }
+
+.admin-layout.posts-layout { grid-template-columns:320px minmax(0,1fr); }
+.admin-layout.posts-layout > * { grid-column:auto; }
+.posts-cover { overflow:hidden; }
+.posts-cover img { width:100%; height:100%; object-fit:cover; }
+.posts-table td,.posts-table th { overflow-wrap:anywhere; }
+#posts-info:empty { display:none; }
+.posts-toolbar[hidden]{display:none !important}
+.posts-status-hidden {color:#92400e;background:#fef3c7}
+@media(max-width:1100px) { .admin-layout.posts-layout {grid-template-columns:230px minmax(0,1fr)} }
+@media(max-width:800px) { .admin-layout.posts-layout {grid-template-columns:1fr} }
+
+/* The visible label, not an invisible overlay, receives pointer events. */
+.posts-filters input { pointer-events:none; }
+
+/* Override shared 12-column spans only on these fixed-sidebar layouts. */
+.admin-layout.posts-layout > .admin-sidebar { grid-column:1; grid-row:1; }
+.admin-layout.posts-layout > .admin-main { grid-column:2; grid-row:1; }
+@media(max-width:800px) {
+ .admin-layout.posts-layout > .admin-sidebar,.admin-layout.posts-layout > .admin-main { grid-column:1/-1;grid-row:auto; }
+}
+
+/* Widths account for both cell padding and the longest localized date/status.
+   When the available main area is narrower, only the table wrapper scrolls. */
+.posts-table {min-width:920px}
+.posts-col-cover {width:112px}
+.posts-col-title {width:auto}
+.posts-col-date {width:132px}
+.posts-col-status {width:150px}
+.posts-col-actions {width:210px}
+.posts-table th:nth-child(4){padding-left:20px}
+.posts-table td:nth-child(3){padding-inline:12px 8px}
+.posts-date {display:block;white-space:normal;overflow-wrap:anywhere}
+.posts-date small {white-space:nowrap}

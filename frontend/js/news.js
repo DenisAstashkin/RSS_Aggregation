@@ -13,3 +13,7 @@ function setNewsLink(link, article) {
     link.textContent = article.title;
     if (/^https?:\/\//i.test(article.link)) link.href = article.link;
 }
+
+function newsPath(item) {
+    return '/news/' + (item.kind === 'post' ? 'posts/' : '') + encodeURIComponent(item.id);
+}

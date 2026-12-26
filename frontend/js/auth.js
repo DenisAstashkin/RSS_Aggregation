@@ -120,4 +120,5 @@ async function initAuthUi({ protectedPage = false, adminOnly = false } = {}) {
     btn.href = '#';
     btn.dataset.logout = '';
   }
+  return me;
 }

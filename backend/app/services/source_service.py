@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Source
 from app.schemas.source import SourceCreate, SourceUpdate
-from app.services.rss_parser import FeedError, validate_feed
+from app.services.rss_parser import FeedError, fetch_and_parse, validate_feed
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -91,25 +91,25 @@ def create_source(db: Session, user_id: int, data: SourceCreate) -> Source:
             status.HTTP_500_INTERNAL_SERVER_ERROR, ERR_DB_FETCH, "Не удалось получить данные"
         ) from exc
     if duplicate is not None:
-        logger.info("[INFO] Источник %s уже есть у user_id=%s", url, user_id)
+        logger.info("[INFO] Дублирующий источник пользователя id=%s", user_id)
         raise _error(status.HTTP_409_CONFLICT, ERR_INVALID_DATA, "Источник уже добавлен")
 
     try:
         validate_feed(url)
     except FeedError as exc:
-        logger.info("[INFO] Лента %s отклонена: %s", url, exc)
+        logger.info("[INFO] Лента пользователя id=%s отклонена: %s", user_id, type(exc).__name__)
         raise _error(
             422,
             ERR_INVALID_DATA,
             f"Ссылка не является доступной RSS/Atom-лентой: {exc}",
         ) from exc
     except Exception as exc:  # непредвиденная ошибка сети/парсера
-        logger.error("[ERROR] Непредвиденная ошибка при проверке ленты %s: %s", url, exc)
+        logger.error("[ERROR] Непредвиденная ошибка при проверке ленты user=%s: %s", user_id, type(exc).__name__)
         raise _error(
             status.HTTP_502_BAD_GATEWAY, ERR_REMOTE_UNAVAILABLE, "Удалённый сервис недоступен"
         ) from exc
 
-    source: Source = Source(user_id=user_id, url=url, title=data.title or url, status="active")
+    source: Source = Source(user_id=user_id, url=url, title=data.title or url, description=data.description or "", status="active")
     db.add(source)
     _save(db, "создание источника", source)
     logger.info("[INFO] Добавлен источник id=%s для user_id=%s", source.id, user_id)
@@ -155,3 +155,24 @@ def delete_source(db: Session, user_id: int, source_id: int) -> None:
     db.delete(source)
     _save(db, "удаление источника")
     logger.info("[INFO] Удалён источник id=%s (user_id=%s)", source_id, user_id)
+
+
+def preview_source(data: SourceCreate) -> dict:
+    """Actual parser result, no rows created and no HTML from feed accepted as markup."""
+    try:
+        items = fetch_and_parse(str(data.url))
+    except FeedError as exc:
+        raise _error(422, ERR_INVALID_DATA, "Не удалось прочитать доступную RSS/Atom-ленту") from exc
+    return {"total": len(items), "headlines": [item.title or "(Без заголовка)" for item in items[:5]]}
+
+
+def refresh_source(db: Session, user_id: int, source_id: int) -> dict:
+    from app.worker import PollBusy, process_source
+    source = _get_owned_source(db, user_id, source_id)
+    if source.status == "disabled":
+        return {"id": source.id, "result":"disabled", "new_items":0}
+    try:
+        added, failed = process_source(db, source, manual=True)
+    except PollBusy:
+        return {"id": source.id, "result":"busy", "new_items":0}
+    return {"id": source.id, "result":"error" if failed else "ok", "new_items": added}

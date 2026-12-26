@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="css/feed.css">
     <link rel="stylesheet" href="css/moderator.css">
     <link rel="stylesheet" href="css/header.css">
+    <link rel="stylesheet" href="css/reader.css">
+    <link rel="stylesheet" href="css/post-preview.css">
 </head>
 <body>
 <div class="page-wrapper">
@@ -39,13 +41,19 @@
         </div>
     </header>
 
-    <main class="layout-grid feed-layout">
+    <main class="layout-grid feed-layout mod-feed">
         <!-- Боковая панель фильтров -->
         <aside class="filters" aria-label="Фильтры новостей">
             <form class="filter-form">
-                <h2 class="filter-heading">Источники (RSS)</h2>
+                <h2 class="filter-heading">Раздел ленты</h2>
+                <div class="content-types">
+                    <label class="type-option"><input type="radio" name="type" value="all" checked><span>Все новости</span><span class="count">0</span></label>
+                    <label class="type-option"><input type="radio" name="type" value="university"><span>Новости университета</span><span class="count count-accent">0</span></label>
+                    <label class="type-option"><input type="radio" name="type" value="external"><span>Внешние источники</span><span class="count">0</span></label>
+                </div>
+                <h2 class="filter-heading source-heading">Источники (RSS)</h2>
                 <div class="source-list"></div>
-                <a href="sources.html">Управление источниками</a>
+                <a class="manage-sources" href="sources.html">Управление источниками</a>
                 <button class="reset-filters" type="reset">Сбросить фильтры</button>
             </form>
         </aside>
@@ -56,7 +64,7 @@
             <div class="moderator-bar">
                 <div class="moderator-status">
                     <span class="status-dot"></span>
-                    Скрытие действует только в вашей ленте
+                    Скрытые новости не видны ни одному читателю
                 </div>
                 <div class="moderator-actions">
                     <a href="blacklist.html" class="hidden-news-link">Скрытые новости</a>
@@ -72,12 +80,6 @@
         <option>Сначала новые</option>
         <option>Сначала старые</option>
     </select>
-
-    <img
-        class="sort-arrow"
-        src="assets/icons/down.svg"
-        alt=""
-    >
 </label>
 
 
@@ -91,7 +93,7 @@
 <div class="view-options" role="group" aria-label="Вид ленты">
 
     <!-- Режим сетки -->
-    <label title="Сетка" class="active">
+    <label title="Сетка">
         <input type="radio" name="view" checked>
         <img
             class="icon"
@@ -118,12 +120,21 @@
             <p id="feed-info" role="status">Загружаем новости…</p>
         <div class="news-grid"></div>
         <template id="news-item">
-            <article class="news-card text-card">
-                <div class="news-body" style="overflow-wrap:anywhere">
+            <article class="news-card">
+                <div class="news-cover">
+                    <img data-rss-cover src="assets/images/news-placeholder.svg" alt="">
+                    <img data-campus-cover src="assets/images/news-university.svg" alt="">
+                    <a class="external-button" target="_blank" rel="noopener noreferrer" aria-label="Открыть источник"><img class="icon" src="assets/icons/external-link.svg" alt=""></a>
+                </div>
+                <div class="news-body">
                     <div class="news-meta"><span class="source-badge"></span><time class="news-date"></time></div>
-                    <h2 class="news-title"><a target="_blank" rel="noopener noreferrer"></a></h2>
+                    <h2 class="news-title"><a class="preview-link"></a></h2>
                     <p class="news-description"></p>
-                    <button class="btn-hide" type="button">Скрыть</button>
+                    <div class="news-footer"><a class="source-link" target="_blank" rel="noopener noreferrer">Читать на сайте источника ↗</a></div>
+                    <div class="card-moderation">
+                        <a class="btn-edit" href="editor.html" hidden><img src="assets/icons/edit.svg" alt="">Редактировать</a>
+                        <button class="btn-hide" type="button"><img src="assets/icons/eye-off-red.svg" alt="" hidden><span>Скрыть</span></button>
+                    </div>
                 </div>
             </article>
         </template>
@@ -132,6 +143,8 @@
 </div>
 <script src="js/api.js" defer></script>
 <script src="js/news.js" defer></script>
+<script src="js/safe-content.js" defer></script>
+<script src="js/reader-modal.js" defer></script>
 <script src="js/moderator.js" defer></script>
 <script src="js/navigation.js" defer></script>
 <script src="js/auth.js"></script>

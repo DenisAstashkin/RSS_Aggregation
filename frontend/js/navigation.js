@@ -19,17 +19,4 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('submit', demo);
     form.querySelector('.auth-primary')?.addEventListener('click', demo);
   }
-  const examples = [
-    ['Университет открыл набор в магистратуру по искусственному интеллекту на 2027 год', 'university-post-preview.html'],
-    ['Минобрнауки утвердило порядок распределения контрольных цифр приёма на 2027 год', 'reader.html']
-  ];
-  document.querySelectorAll('.news-card').forEach(card => {
-    const title = card.querySelector('.news-title');
-    const example = examples.find(([text]) => title?.textContent.trim() === text);
-    if (!example) return;
-    const open = () => go(example[1] + (page === 'moderator.html' ? '?from=moderator' : ''));
-    title.tabIndex = 0;
-    title.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-    card.addEventListener('click', e => { if (!e.target.closest('button, a, input, label')) open(); });
-  });
 });

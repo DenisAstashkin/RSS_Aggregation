@@ -44,6 +44,16 @@ _EMPTY_ATOM: str = """<a:feed xmlns:a="http://www.w3.org/2005/Atom">
 <a:author><a:name>Команда</a:name></a:author></a:feed>"""
 
 
+@pytest.fixture(autouse=True)
+def permit_local_fixture(monkeypatch):
+    original = parser._resolve_public_ips
+    def resolve(host, port):
+        if host == "127.0.0.1":
+            return ["127.0.0.1"]
+        return original(host, port)
+    monkeypatch.setattr(parser, "_resolve_public_ips", resolve)
+
+
 @pytest.fixture(scope="module")
 def feed_origin(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     """Serve reproducible feed documents locally, including a valid feed labeled text/plain."""
@@ -140,7 +150,7 @@ def test_atom_link_selection(links: str, expected_path: str, monkeypatch: pytest
         200, content=document.encode(), request=httpx.Request("GET", url),
         headers={"Content-Type": "application/atom+xml"},
     )
-    monkeypatch.setattr(parser.httpx, "get", Mock(return_value=response))
+    monkeypatch.setattr(parser, "_download_feed", Mock(return_value=response))
     item: ParsedItem = fetch_and_parse(url)[0]
     assert item.guid == "urn:test:1"
     assert item.link == ("https://example.org" + expected_path if expected_path else "")
@@ -155,7 +165,7 @@ def test_legacy_atom_feed_root(monkeypatch: pytest.MonkeyPatch) -> None:
         200, content=document.encode("utf-16"), request=httpx.Request("GET", url),
         headers={"Content-Type": "application/atom+xml"},
     )
-    monkeypatch.setattr(parser.httpx, "get", Mock(return_value=response))
+    monkeypatch.setattr(parser, "_download_feed", Mock(return_value=response))
     assert validate_feed(url) is None
 
 
@@ -193,10 +203,10 @@ def test_timeout_is_forwarded_and_logged(
     """Pass the caller's timeout and convert transport errors without logging the URL."""
     url: str = "https://example.org/feed?private=secret"
     get: Mock = Mock(side_effect=httpx.ReadTimeout("secret"))
-    monkeypatch.setattr(parser.httpx, "get", get)
+    monkeypatch.setattr(parser, "_download_feed", get)
     with pytest.raises(FeedError):
         fetch_and_parse(url, timeout=2)
-    get.assert_called_once_with(url, timeout=2, follow_redirects=True)
+    get.assert_called_once_with(url, 2)
     assert "[ERROR] Feed download failed code=1001" in caplog.text
     assert "secret" not in caplog.text
 
@@ -228,7 +238,8 @@ def source_database() -> Iterator[Engine]:
     try:
         with engine.begin() as db:
             db.execute(CreateSchema(schema))
-            db.exec_driver_sql(migration.read_text(encoding="utf-8-sig"))
+            for migration in sorted(migration.parent.glob("*.sql")):
+                db.exec_driver_sql(migration.read_text(encoding="utf-8-sig"))
             db.exec_driver_sql("INSERT INTO users(email, password_hash) VALUES ('test@example.org', 'test')")
             db.exec_driver_sql(
                 "INSERT INTO sources(user_id, url) VALUES (1, 'https://one'), (1, 'https://two')"
@@ -310,6 +321,8 @@ def test_db_connection_and_commit_errors(caplog: pytest.LogCaptureFixture) -> No
 
     caplog.clear()
     db.connection.side_effect = None
+    db.execute.return_value.scalar_one.return_value = "https://example.org/rss"
+    db.execute.return_value.scalars.return_value.all.return_value = []
     db.execute.return_value.mappings.return_value.all.return_value = []
     db.execute.return_value.all.return_value = [(1,)]
     db.commit.side_effect = SQLAlchemyError("private connection details")
@@ -337,3 +350,136 @@ def test_disconnect_during_read_and_rollback(caplog: pytest.LogCaptureFixture) -
     assert "[ERROR] Feed storage failed code=2001" in caplog.text
     assert "[ERROR] Feed rollback failed code=2002" in caplog.text
     assert "private" not in caplog.text
+
+
+def test_permanent_group_and_reimport_race(source_database: Engine) -> None:
+    """Real PostgreSQL transactions: importer/delete share a feed lock across subscriptions."""
+    from app.services.news_service import moderate, permanent_delete
+    from app.models.news import DeletedRSS, NewsItem
+    from sqlalchemy import select
+    first=ParsedItem("Title","https://example.org/article","content",None,"first-guid")
+    second=replace(first,guid="changed-guid")
+    with Session(source_database) as db:
+        db.execute(text("INSERT INTO users(email,password_hash) VALUES ('second@example.org','x')"))
+        db.execute(text("INSERT INTO sources(user_id,url) VALUES (2,'https://one')"))
+        db.commit()
+        assert save_new_items(db,1,[first])==1
+        assert save_new_items(db,3,[second])==1
+        one_id=db.scalar(select(NewsItem.id).where(NewsItem.source_id==1))
+        moderate(db,"rss",one_id,True)
+    ready=Barrier(2)
+    def importer():
+        with Session(source_database) as db:
+            ready.wait(timeout=5)
+            return save_new_items(db,3,[second])
+    def deleter():
+        with Session(source_database) as db:
+            ready.wait(timeout=5)
+            permanent_delete(db,"rss",one_id)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f=pool.submit(importer); g=pool.submit(deleter); f.result(); g.result()
+    with Session(source_database) as db:
+        assert db.scalar(text("SELECT count(*) FROM news_items"))==0
+        assert db.scalar(text("SELECT count(*) FROM deleted_rss"))>=3
+        # Re-poll, changed GUID with the same link, and another genuinely distinct story.
+        assert save_new_items(db,1,[first,replace(first,guid="again")])==0
+        assert save_new_items(db,3,[second])==0
+        assert save_new_items(db,1,[ParsedItem("Different","https://example.org/other","",None,"different")])==1
+
+def test_pg_upgrade_preserves_legacy_records_and_closes_global_hide_aliases():
+    """Migrate the actual old dev schema; never turn a reader hide into a global hide."""
+    url = getenv("RSS_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Set RSS_TEST_DATABASE_URL to run the legacy PostgreSQL migration check")
+    schema = f"rss_upgrade_{uuid4().hex}"
+    engine = create_engine(url, connect_args={"options": f"-csearch_path={schema}"})
+    directory = Path(__file__).resolve().parents[1] / "migrations"
+    files = sorted(directory.glob("*.sql"))
+    def projection(db, query):
+        return [tuple(row) for row in db.execute(text(query))]
+    old_queries = {
+        "users": "SELECT id,email,password_hash,role,created_at FROM users ORDER BY id",
+        "sources": "SELECT id,user_id,url,title,last_parsed_at,created_at FROM sources ORDER BY id",
+        "news": "SELECT id,source_id,external_id,title,summary,link,published_at,created_at FROM news_items ORDER BY id",
+        "posts": "SELECT id,user_id,title,content_html,created_at,updated_at FROM posts ORDER BY id",
+        "hides": "SELECT id,user_id,source_id,external_id,hidden_at FROM hidden_news ORDER BY id",
+    }
+    try:
+        with engine.begin() as db:
+            db.execute(CreateSchema(schema))
+            db.exec_driver_sql(files[0].read_text(encoding="utf-8-sig"))
+            db.exec_driver_sql("""
+                INSERT INTO users(email,password_hash,role) VALUES
+                ('admin@upgrade.invalid','synthetic','admin'),
+                ('alice@upgrade.invalid','synthetic','user'),
+                ('bob@upgrade.invalid','synthetic','user');
+                INSERT INTO sources(user_id,url,title,status,last_parsed_at) VALUES
+                (1,'https://shared.invalid/rss','A','active','2026-01-01T01:00:00Z'),
+                (2,'https://shared.invalid/rss','B','active','2026-01-01T02:00:00Z'),
+                (3,'https://shared.invalid/rss','C','active','2026-01-01T03:00:00Z'),
+                (3,'https://other.invalid/rss','Other','disabled','2026-01-01T04:00:00Z'),
+                (2,'https://error.invalid/rss','Retry','error','2026-01-01T05:00:00Z');
+                INSERT INTO news_items(source_id,external_id,title,summary,link,published_at) VALUES
+                (1,'g1','A','a','https://linked.invalid/l1','2026-01-01T00:00:00Z'),
+                (2,'g1','B','b','https://linked.invalid/l2','2026-01-01T00:00:00Z'),
+                (3,'g2','C','c','https://linked.invalid/l2','2026-01-01T00:00:00Z'),
+                (4,'g2','Other','d','https://linked.invalid/l2','2026-01-01T00:00:00Z'),
+                (2,'private','Only Alice','e','https://linked.invalid/private','2026-01-01T00:00:00Z'),
+                (3,'private','Bob copy','f','https://linked.invalid/private','2026-01-01T00:00:00Z'),
+                (5,'retry','Retry item','g','https://error.invalid/story','2026-01-01T00:00:00Z'),
+                (1,'restored','Previously restored','h','https://linked.invalid/restored','2026-01-01T00:00:00Z');
+                INSERT INTO hidden_news(user_id,source_id,external_id,hidden_at) VALUES
+                (1,1,'g1','2026-01-02T01:00:00Z'),
+                (1,1,'no-longer-present','2026-01-03T02:00:00Z'),
+                (2,2,'private','2026-01-04T03:00:00Z'),
+                (1,1,'restored','2026-01-04T04:00:00Z');
+                INSERT INTO posts(user_id,title,content_html) VALUES
+                (1,'Admin to publish','<p>Published after migration one</p>'),
+                (1,'Admin old private','<p>Keep private</p>'),
+                (2,'Reader old private','<p>Keep user data</p>');
+            """)
+            before = {table: projection(db, sql) for table, sql in old_queries.items()}
+            db.exec_driver_sql(files[1].read_text(encoding="utf-8-sig"))
+            assert db.scalar(text("SELECT COUNT(*) FROM posts WHERE published_at IS NOT NULL")) == 0
+            # The intermediate deployed schema already supports publications.
+            db.exec_driver_sql("UPDATE posts SET published_at='2026-01-05T01:00:00Z' WHERE id=1")
+            db.exec_driver_sql(files[2].read_text(encoding="utf-8-sig"))
+            # A site may have already applied migrations one and two and then
+            # restored a group. Keep its old personal audit row but remove the
+            # current global marker exactly as the moderator restore did.
+            assert db.scalar(text("SELECT COUNT(*) FROM global_hidden_rss WHERE external_id='restored'")) == 1
+            db.exec_driver_sql("DELETE FROM global_hidden_rss WHERE external_id='restored'")
+            for migration in files[3:]:
+                db.exec_driver_sql(migration.read_text(encoding="utf-8-sig"))
+            assert before == {table: projection(db, sql) for table, sql in old_queries.items()}
+            assert projection(db, "SELECT id,status,last_poll_failed FROM sources ORDER BY id") == [
+                (1,"active",False),(2,"active",False),(3,"active",False),(4,"disabled",False),(5,"active",True)]
+            assert projection(db, "SELECT id,published_at IS NOT NULL FROM posts ORDER BY id") == [
+                (1,True),(2,False),(3,False)]
+            # These three rows form one transitive GUID/link group within one RSS URL.
+            # The same link/GUID in another feed and Alice's old personal hide
+            # must never be made globally hidden by the upgrade.
+            blocked = projection(db, """
+                SELECT i.id, MIN(g.hidden_at) FROM news_items i
+                JOIN sources s ON s.id=i.source_id
+                JOIN global_hidden_rss g ON g.feed_url=s.url
+                AND (g.external_id=i.external_id OR (g.link<>'' AND g.link=i.link))
+                GROUP BY i.id ORDER BY i.id
+            """)
+            assert [row[0] for row in blocked] == [1,2,3]
+            assert all(row[1] == datetime(2026,1,2,1,tzinfo=UTC) for row in blocked)
+            assert db.scalar(text("SELECT COUNT(*) FROM global_hidden_rss WHERE external_id='no-longer-present'")) == 1
+            assert db.scalar(text("SELECT COUNT(*) FROM deleted_rss")) == 0
+            assert db.scalar(text("SELECT COUNT(*) FROM global_hidden_rss WHERE external_id='private'")) == 0
+            assert db.scalar(text("SELECT COUNT(*) FROM global_hidden_rss WHERE external_id='restored'")) == 0
+            hidden_before = projection(db, "SELECT * FROM global_hidden_rss ORDER BY key")
+            # Re-running the final corrective migration is safe, including on a
+            # locally deployed installation whose first two migrations are applied.
+            db.exec_driver_sql(files[-1].read_text(encoding="utf-8-sig"))
+            assert projection(db, "SELECT * FROM global_hidden_rss ORDER BY key") == hidden_before
+    finally:
+        try:
+            with engine.begin() as db:
+                db.execute(DropSchema(schema, cascade=True, if_exists=True))
+        finally:
+            engine.dispose()

@@ -1,0 +1,4 @@
+.pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pager button,.pager span{display:grid;place-items:center;min-width:32px;min-height:32px;border:1px solid var(--color-border);border-radius:6px;background:white;color:var(--color-text);padding:4px 8px;font-size:13px}
+.pager button[aria-current]{background:var(--color-primary);color:white;border-color:transparent}
+.pager button:not(:disabled):hover{border-color:var(--color-primary)}

@@ -101,3 +101,15 @@
     color: var(--color-white);
     background: var(--color-primary);
 }
+
+.manage-sources { display: block; margin: 8px 12px 16px; }
+.source-option, .news-meta > * { min-width: 0; }
+.source-option .source-label, .news-meta .source-badge { overflow: hidden; text-overflow: ellipsis; }
+.source-option .source-label { white-space: nowrap; }
+.news-card { cursor: pointer; }
+.news-card [hidden] { display:none; }
+.news-body { overflow-wrap: anywhere; }
+.news-title a { color: inherit; }
+.news-title a:hover { color: var(--color-primary); }
+.news-card .btn-hide { align-self: start; margin-top: 10px; }
+#feed-info:empty { display:none; }
