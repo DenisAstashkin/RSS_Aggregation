@@ -53,3 +53,27 @@
 }
 
 .reader-overlay.is-closed { display: none; }
+
+/* Native dialog provides focus trapping, Escape, and a true top-layer backdrop. */
+.reader-shell { width: min(760px, calc(100% - 32px)); max-width: 100%; max-height: 90dvh;
+    padding: 0; border: 0; background: transparent; color: var(--color-text); overflow: visible; }
+.reader-shell::backdrop { background: rgba(0,0,0,.58); }
+.reader-shell .reader-modal { width: 100%; max-height: min(85vh, 90dvh); }
+.reader-shell .reader-modal-header, .reader-shell .reader-modal-footer { flex-shrink: 0; }
+.reader-article-content { overflow-wrap: anywhere; }
+.reader-article-text { white-space: pre-line; }
+.reader-article-text img, .reader-cover img { max-width: 100%; height: auto; }
+.reader-source { min-width: 0; }
+[data-source-name] { overflow: hidden; text-overflow: ellipsis; }
+.reader-entry-status { position: fixed; left: 10%; right: 10%; top: 40%; text-align: center; }
+@media(max-width:540px) {
+  .reader-shell { width: calc(100% - 16px); }
+  .reader-shell .reader-modal { max-height: 92dvh; }
+}
+
+/* Figma 57:195 at normal desktop scale: 664px article area with 50px insets.
+   The shared native dialog retains fluid width below desktop. */
+.reader-shell { width:min(768px,calc(100% - 32px)); }
+.reader-shell .reader-modal { border:2px solid rgba(10,13,18,.09); box-shadow:0 45.76px 114.39px rgba(10,13,18,.18); }
+.reader-shell .reader-article-content { max-width:none; }
+@media(max-width:540px){.reader-shell{width:calc(100% - 16px)}}

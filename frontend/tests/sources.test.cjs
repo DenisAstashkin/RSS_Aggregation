@@ -20,6 +20,7 @@ async function openSources(t, data, status = 200, onCreate) {
         const url = new URL(request.url());
         if (url.origin !== 'http://127.0.0.1') return route.abort();
         if (url.pathname === '/api/v1/users/me') return route.fulfill({ json: { role: 'admin' } });
+        if (url.pathname === '/api/v1/sources/preview') return route.fulfill({json:{total:2,headlines:['Проверенная новость','Вторая запись']}});
         if (url.pathname === '/api/v1/sources') {
             if (request.headers().authorization !== 'Bearer test') {
                 return route.fulfill({ status: 401 });
@@ -51,9 +52,13 @@ test('Загружаются все страницы, поиск работае�
     }));
     Object.assign(data[100], { title: null, status: 'disabled', last_parsed_at: null });
     const page = await openSources(t, data);
-    assert.equal(await page.locator('#source-rows tr').count(), 101);
+    assert.equal(await page.locator('#source-rows tr').count(), 6);
+    assert.equal(await page.innerText('#source-count'), '101');
+    await page.getByRole('button',{name:'2',exact:true}).click();
+    assert.equal(await page.locator('.sources-name').first().innerText(),'Лента 6');
+    await page.getByRole('button',{name:'1',exact:true}).click();
     assert.equal(await page.locator('.sources-name').first().innerText(), 'Лента 0');
-    assert.match(await page.locator('.sources-time').first().innerText(), /14:00/);
+    assert.match(await page.locator('.sources-clock').first().innerText(), /14:00/);
     await page.fill('#source-search', 'org/100');
     assert.equal(await page.innerText('.sources-name'), 'https://example.org/100');
     assert.equal(await page.innerText('.sources-status'), 'Отключён');
@@ -135,6 +140,8 @@ async function fillSource(page) {
     await page.fill('#source-name', '  Новости  ');
     await page.fill('#source-url', 'https://example.org/rss');
     await page.click('#check-source');
+    await page.locator('#save-source:enabled').waitFor();
+    assert.match(await page.innerText('#source-preview'),/Проверенная новость/);
 }
 
 test('Сохранение отправляет один POST и показывает запись из ответа сервера', async t => {
@@ -199,4 +206,31 @@ test('Редактирование отправляет PATCH с названи�
     await page.click('#edit-form [type=submit]');
     await page.locator('#edit-error').getByText(/не удалось/i).waitFor({ timeout: 2500 });
     assert.equal(await page.innerText('.sources-status'), 'Отключён');
+});
+
+test('Нечитаемый RSS не включает сохранение; смена URL сбрасывает проверку',async t=>{
+    const page=await openSources(t,[]);
+    await page.route('**/api/v1/sources/preview',route=>route.fulfill({status:422}));
+    await page.click('#add-source');await page.fill('#source-name','Лента');await page.fill('#source-url','https://example.org/invalid');
+    await page.click('#check-source');await page.getByText(/Не удалось прочитать RSS/).waitFor();
+    assert(await page.isDisabled('#save-source'));
+    await page.unroute('**/api/v1/sources/preview');
+    await page.fill('#source-url','https://example.org/rss');await page.click('#check-source');
+    await page.locator('#save-source:enabled').waitFor();
+    await page.fill('#source-url','https://example.org/changed');
+    assert(await page.isDisabled('#save-source'));
+});
+
+test('Обновление одного/всех активных источников обращается к API воркера',async t=>{
+    const other={...feed,id:50,title:'Вторая',url:'https://example.org/second',status:'disabled'};
+    const page=await openSources(t,[feed,other]);const ids=[];
+    await page.route('**/api/v1/sources/*/refresh',route=>{
+        ids.push(new URL(route.request().url()).pathname);
+        return route.fulfill({json:{id:47,result:'ok',new_items:2}});
+    });
+    await page.getByRole('button',{name:'Обновить сейчас «Наука»'}).click();
+    await page.getByText(/Новых новостей: 2/).waitFor();
+    await page.getByRole('button',{name:'Обновить все ленты'}).click();
+    await page.getByText(/Новых новостей: 2/).waitFor();
+    assert.deepEqual(ids,['/api/v1/sources/47/refresh','/api/v1/sources/47/refresh']);
 });

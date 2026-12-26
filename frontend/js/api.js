@@ -1,7 +1,8 @@
 // Запросы к личным данным. Токен берём из существующего auth.js.
 async function requestApi(path, method = 'GET', data) {
-    if (!Auth.token) throw new Error('Войдите в аккаунт.');
-    const headers = { Authorization: 'Bearer ' + Auth.token };
+    const publicRead = method === 'GET' && /^\/news(?:[/?]|$)/.test(path);
+    if (!Auth.token && !publicRead) throw new Error('Войдите в аккаунт.');
+    const headers = Auth.token ? { Authorization: 'Bearer ' + Auth.token } : {};
     if (data) headers['Content-Type'] = 'application/json';
     let response;
     try {
@@ -12,7 +13,7 @@ async function requestApi(path, method = 'GET', data) {
         console.error('Нет ответа API', method, path, error);
         throw new Error('Не удалось получить ответ. Проверьте соединение и обновите список.');
     }
-    if (response.status === 401) Auth.logout();
+    if (response.status === 401 && headers.Authorization && Auth.token) Auth.logout();
     if (!response.ok) {
         console.warn(method, path, response.status);
         const errors = {

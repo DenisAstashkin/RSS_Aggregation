@@ -1,5 +1,5 @@
 """HTTP-маршруты пользовательских постов (префикс и теги задаёт router.py)."""
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -18,6 +18,8 @@ def create_post(
     current_user: User = Depends(get_current_user),
 ) -> Post:
     """Создать пост."""
+    if data.publish and current_user.role != "admin":
+        raise HTTPException(403, detail="Только модератор может публиковать новости")
     return post_service.create_post(db, current_user.id, data)
 
 
@@ -50,6 +52,8 @@ def update_post(
     current_user: User = Depends(get_current_user),
 ) -> Post:
     """Отредактировать свой пост."""
+    if data.publish and current_user.role != "admin":
+        raise HTTPException(403, detail="Только модератор может публиковать новости")
     return post_service.update_post(db, current_user.id, post_id, data)
 
 

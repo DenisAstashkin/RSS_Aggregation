@@ -45,3 +45,17 @@ def get_current_user(
         logger.info("[INFO] Rejected an access token for a missing user")
         raise unauthorized
     return user
+
+
+def optional_viewer(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer_scheme),
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    """Guests see university news only; invalid supplied credentials never grant a role."""
+    return None if credentials is None else get_current_user(credentials, db)
+
+
+def require_moderator(current_user: User = Depends(get_current_user)) -> User:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Требуются права модератора")
+    return current_user

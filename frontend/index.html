@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/feed.css">
     <link rel="stylesheet" href="css/header.css">
+    <link rel="stylesheet" href="css/reader.css">
+    <link rel="stylesheet" href="css/post-preview.css">
     <link rel="stylesheet" href="css/auth.css">
 </head>
 <body>
@@ -22,9 +24,15 @@
 <main class="layout-grid feed-layout">
     <aside class="filters" aria-label="Фильтры новостей">
         <form class="filter-form">
-            <h2 class="filter-heading">Источники (RSS)</h2>
+            <h2 class="filter-heading">Тип контента</h2>
+                <div class="content-types">
+                    <label class="type-option"><input type="radio" name="type" value="all" checked><span>Все новости</span><span class="count">0</span></label>
+                    <label class="type-option"><input type="radio" name="type" value="university"><span>Новости университета</span><span class="count count-accent">0</span></label>
+                    <label class="type-option"><input type="radio" name="type" value="external"><span>Внешние источники</span><span class="count">0</span></label>
+                </div>
+                <h2 class="filter-heading source-heading">Источники (RSS)</h2>
                 <div class="source-list"></div>
-                <a href="sources.html">Управление источниками</a>
+                <a class="manage-sources" href="sources.html">Управление источниками</a>
                 <button class="reset-filters" type="reset">Сбросить фильтры</button>
         </form>
     </aside>
@@ -45,11 +53,17 @@
         <p id="feed-info" role="status">Загружаем новости…</p>
         <div class="news-grid"></div>
         <template id="news-item">
-            <article class="news-card text-card">
-                <div class="news-body" style="overflow-wrap:anywhere">
+            <article class="news-card">
+                <div class="news-cover">
+                    <img data-rss-cover src="assets/images/news-placeholder.svg" alt="">
+                    <img data-campus-cover src="assets/images/news-university.svg" alt="">
+                    <a class="external-button" target="_blank" rel="noopener noreferrer" aria-label="Открыть источник"><img class="icon" src="assets/icons/external-link.svg" alt=""></a>
+                </div>
+                <div class="news-body">
                     <div class="news-meta"><span class="source-badge"></span><time class="news-date"></time></div>
-                    <h2 class="news-title"><a target="_blank" rel="noopener noreferrer"></a></h2>
+                    <h2 class="news-title"><a class="preview-link"></a></h2>
                     <p class="news-description"></p>
+                    <div class="news-footer"><a class="source-link" target="_blank" rel="noopener noreferrer">Читать на сайте источника ↗</a></div>
 
                 </div>
             </article>
@@ -58,6 +72,8 @@
 </main>
 <script src="js/api.js" defer></script>
 <script src="js/news.js" defer></script>
+<script src="js/safe-content.js" defer></script>
+<script src="js/reader-modal.js" defer></script>
 <script src="js/moderator.js" defer></script>
 <script src="js/navigation.js" defer></script>
 <script src="js/auth.js"></script>

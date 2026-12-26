@@ -77,15 +77,15 @@ def test_commit_integrity_error_409() -> None:
 def test_update_foreign_source_404() -> None:
     db: MagicMock = make_db(first=None)
     with pytest.raises(HTTPException) as e:
-        source_service.update_source(db, USER_ID, 5, SourceUpdate(status="error"))
+        source_service.update_source(db, USER_ID, 5, SourceUpdate(status="disabled"))
     assert e.value.status_code == 404
 
 
 def test_update_toggle_active() -> None:
     src: MagicMock = MagicMock(status="active")
     db: MagicMock = make_db(first=src)
-    source_service.update_source(db, USER_ID, 1, SourceUpdate(status="error"))
-    assert src.status == "error"
+    source_service.update_source(db, USER_ID, 1, SourceUpdate(status="disabled"))
+    assert src.status == "disabled"
 
 
 def test_delete_source() -> None:
@@ -133,3 +133,8 @@ def test_create_source_duplicate_check_db_error() -> None:
     with pytest.raises(HTTPException) as e:
         source_service.create_source(db, USER_ID, SourceCreate(url=URL))
     assert e.value.detail["code"] == 2003
+
+
+def test_error_is_not_a_user_settable_status() -> None:
+    with pytest.raises(ValueError):
+        SourceUpdate(status="error")

@@ -6,6 +6,8 @@
     <title>Редактор собственных постов университета</title>
     <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/editor.css">
+    <link rel="stylesheet" href="css/reader.css">
+    <link rel="stylesheet" href="css/post-preview.css">
 </head>
 <body>
 <header class="editor-header">
@@ -14,13 +16,14 @@
         Назад к списку постов
     </a>
     <div class="editor-actions" role="group" aria-label="Действия с публикацией">
-        <span>Личный пост</span>
-        <button class="editor-button" type="button">Предпросмотр</button>
-        <button class="editor-button editor-button-primary" type="button">Сохранить</button>
+        <span class="editor-kind">Личный пост</span>
+        <button class="editor-button" type="button" data-admin-only data-draft hidden disabled>Сохранить черновик</button>
+        <button class="editor-button" type="button" data-editor-preview disabled>Предпросмотр</button>
+        <button class="editor-button editor-button-primary" type="button" disabled>Сохранить</button>
     </div>
 </header>
 <main class="layout-grid editor-layout" aria-label="Редактор публикации">
-    <div class="editor-content">
+    <div class="editor-content" inert>
         <p role="status" id="editor-info"></p>
         <input maxlength="255" class="editor-title" type="text" aria-label="Заголовок публикации" placeholder="Введите заголовок публикации…">
         <section class="editor-cover" aria-label="Обложка публикации">
@@ -29,7 +32,8 @@
             </span>
             <input class="editor-cover-input" type="file" id="cover-file" accept="image/*" aria-describedby="cover-help">
             <label class="editor-button editor-cover-label" for="cover-file">Добавить обложку</label>
-            <p id="cover-help">Обложка видна только в предпросмотре</p>
+            <button class="editor-button editor-remove-cover" type="button" data-remove-cover hidden>Удалить обложку</button>
+            <p id="cover-help">Рекомендуемое соотношение сторон 16:9</p>
         </section>
         <section class="editor-article" aria-label="Текст публикации">
             <div class="editor-toolbar" role="group" aria-label="Панель форматирования">
@@ -59,9 +63,11 @@
 </main>
 <script src="js/navigation.js" defer></script>
 <script src="js/api.js" defer></script>
+<script src="js/safe-content.js" defer></script>
+<script src="js/reader-modal.js" defer></script>
 <script src="js/editor-preview.js" defer></script>
 <script src="js/editor.js" defer></script>
 <script src="js/auth.js"></script>
-<script>initAuthUi({ protectedPage: true });</script>
+<script>window.editorProfile = initAuthUi({ protectedPage: true });</script>
 </body>
 </html>

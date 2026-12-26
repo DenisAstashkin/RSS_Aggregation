@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func, text
+from sqlalchemy import Boolean, DateTime, false, ForeignKey, Index, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -30,6 +30,8 @@ class Source(Base):
     title: Mapped[str] = mapped_column(
         String(255), nullable=False, default="", server_default=text("''")
     )
+    description: Mapped[str] = mapped_column(Text, default="", server_default=text("''"), nullable=False)
+    last_poll_failed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="active", server_default=text("'active'")
     )  # 'active' | 'disabled' | 'error'

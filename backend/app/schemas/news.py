@@ -1,28 +1,39 @@
-"""Pydantic-схемы ленты новостей (блок 5)."""
+"""Shared feed representation, with independent positive IDs for posts and RSS."""
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel
+
+Kind = Literal["rss", "post"]
+Category = Literal["university", "external"]
+
+
+class FeedSource(BaseModel):
+    id: int
+    title: str
+    category: Category
 
 
 class NewsItemOut(BaseModel):
-    """Новость в ответе API (таблица news_items)."""
-
-    model_config = ConfigDict(from_attributes=True)
-
+    kind: Kind
     id: int
-    source_id: int
-    external_id: str
+    category: Category
+    source_id: int | None
+    source_title: str
+    external_id: str | None
     title: str
     summary: str
-    link: str
+    link: str | None
     published_at: datetime
     created_at: datetime
+    content_html: str | None = None
+    hidden_at: datetime | None = None
+    cover_data_url: str | None = None
+    editable: bool = False
 
 
 class NewsListOut(BaseModel):
-    """Страница ленты новостей с пагинацией."""
-
     items: list[NewsItemOut]
-    total: int = Field(ge=0, description="Общее число записей с учётом фильтров")
-    limit: int = Field(ge=1, le=100)
-    offset: int = Field(ge=0)
+    total: int
+    limit: int
+    offset: int

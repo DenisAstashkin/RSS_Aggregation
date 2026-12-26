@@ -44,6 +44,16 @@ _EMPTY_ATOM: str = """<a:feed xmlns:a="http://www.w3.org/2005/Atom">
 <a:author><a:name>Команда</a:name></a:author></a:feed>"""
 
 
+@pytest.fixture(autouse=True)
+def permit_local_fixture(monkeypatch):
+    original = parser._resolve_public_ips
+    def resolve(host, port):
+        if host == "127.0.0.1":
+            return ["127.0.0.1"]
+        return original(host, port)
+    monkeypatch.setattr(parser, "_resolve_public_ips", resolve)
+
+
 @pytest.fixture(scope="module")
 def feed_origin(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     """Serve reproducible feed documents locally, including a valid feed labeled text/plain."""
@@ -140,7 +150,7 @@ def test_atom_link_selection(links: str, expected_path: str, monkeypatch: pytest
         200, content=document.encode(), request=httpx.Request("GET", url),
         headers={"Content-Type": "application/atom+xml"},
     )
-    monkeypatch.setattr(parser.httpx, "get", Mock(return_value=response))
+    monkeypatch.setattr(parser, "_download_feed", Mock(return_value=response))
     item: ParsedItem = fetch_and_parse(url)[0]
     assert item.guid == "urn:test:1"
     assert item.link == ("https://example.org" + expected_path if expected_path else "")
@@ -155,7 +165,7 @@ def test_legacy_atom_feed_root(monkeypatch: pytest.MonkeyPatch) -> None:
         200, content=document.encode("utf-16"), request=httpx.Request("GET", url),
         headers={"Content-Type": "application/atom+xml"},
     )
-    monkeypatch.setattr(parser.httpx, "get", Mock(return_value=response))
+    monkeypatch.setattr(parser, "_download_feed", Mock(return_value=response))
     assert validate_feed(url) is None
 
 
@@ -193,10 +203,10 @@ def test_timeout_is_forwarded_and_logged(
     """Pass the caller's timeout and convert transport errors without logging the URL."""
     url: str = "https://example.org/feed?private=secret"
     get: Mock = Mock(side_effect=httpx.ReadTimeout("secret"))
-    monkeypatch.setattr(parser.httpx, "get", get)
+    monkeypatch.setattr(parser, "_download_feed", get)
     with pytest.raises(FeedError):
         fetch_and_parse(url, timeout=2)
-    get.assert_called_once_with(url, timeout=2, follow_redirects=True)
+    get.assert_called_once_with(url, 2)
     assert "[ERROR] Feed download failed code=1001" in caplog.text
     assert "secret" not in caplog.text
 
@@ -228,7 +238,8 @@ def source_database() -> Iterator[Engine]:
     try:
         with engine.begin() as db:
             db.execute(CreateSchema(schema))
-            db.exec_driver_sql(migration.read_text(encoding="utf-8-sig"))
+            for migration in sorted(migration.parent.glob("*.sql")):
+                db.exec_driver_sql(migration.read_text(encoding="utf-8-sig"))
             db.exec_driver_sql("INSERT INTO users(email, password_hash) VALUES ('test@example.org', 'test')")
             db.exec_driver_sql(
                 "INSERT INTO sources(user_id, url) VALUES (1, 'https://one'), (1, 'https://two')"
@@ -310,6 +321,8 @@ def test_db_connection_and_commit_errors(caplog: pytest.LogCaptureFixture) -> No
 
     caplog.clear()
     db.connection.side_effect = None
+    db.execute.return_value.scalar_one.return_value = "https://example.org/rss"
+    db.execute.return_value.scalars.return_value.all.return_value = []
     db.execute.return_value.mappings.return_value.all.return_value = []
     db.execute.return_value.all.return_value = [(1,)]
     db.commit.side_effect = SQLAlchemyError("private connection details")
@@ -337,3 +350,38 @@ def test_disconnect_during_read_and_rollback(caplog: pytest.LogCaptureFixture) -
     assert "[ERROR] Feed storage failed code=2001" in caplog.text
     assert "[ERROR] Feed rollback failed code=2002" in caplog.text
     assert "private" not in caplog.text
+
+
+def test_permanent_group_and_reimport_race(source_database: Engine) -> None:
+    """Real PostgreSQL transactions: importer/delete share a feed lock across subscriptions."""
+    from app.services.news_service import moderate, permanent_delete
+    from app.models.news import DeletedRSS, NewsItem
+    from sqlalchemy import select
+    first=ParsedItem("Title","https://example.org/article","content",None,"first-guid")
+    second=replace(first,guid="changed-guid")
+    with Session(source_database) as db:
+        db.execute(text("INSERT INTO users(email,password_hash) VALUES ('second@example.org','x')"))
+        db.execute(text("INSERT INTO sources(user_id,url) VALUES (2,'https://one')"))
+        db.commit()
+        assert save_new_items(db,1,[first])==1
+        assert save_new_items(db,3,[second])==1
+        one_id=db.scalar(select(NewsItem.id).where(NewsItem.source_id==1))
+        moderate(db,"rss",one_id,True)
+    ready=Barrier(2)
+    def importer():
+        with Session(source_database) as db:
+            ready.wait(timeout=5)
+            return save_new_items(db,3,[second])
+    def deleter():
+        with Session(source_database) as db:
+            ready.wait(timeout=5)
+            permanent_delete(db,"rss",one_id)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f=pool.submit(importer); g=pool.submit(deleter); f.result(); g.result()
+    with Session(source_database) as db:
+        assert db.scalar(text("SELECT count(*) FROM news_items"))==0
+        assert db.scalar(text("SELECT count(*) FROM deleted_rss"))>=3
+        # Re-poll, changed GUID with the same link, and another genuinely distinct story.
+        assert save_new_items(db,1,[first,replace(first,guid="again")])==0
+        assert save_new_items(db,3,[second])==0
+        assert save_new_items(db,1,[ParsedItem("Different","https://example.org/other","",None,"different")])==1

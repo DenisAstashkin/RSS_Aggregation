@@ -1,107 +1,78 @@
-"""HTTP-слой ленты новостей (блок 5). Вся логика и запросы — в services/news_service.py.
-
-Роутер без префикса и тегов: их задаёт api/v1/router.py (блок 6), ожидается prefix="/news".
-"""
-import logging
-
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+"""University feed (public), personal subscriptions and global moderator controls."""
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import optional_viewer, require_moderator
 from app.db.session import get_db
 from app.models import User
-from app.schemas.news import NewsItemOut, NewsListOut
+from app.schemas.news import Category, FeedSource, NewsItemOut, NewsListOut
 from app.services import news_service
-from app.services.news_service import NewsNotFoundError, SourceNotFoundError
 
-router = APIRouter()
-logger: logging.Logger = logging.getLogger(__name__)
+
+def _private_response(response: Response) -> None:
+    # The same URL may serve a guest, a subscription owner or a moderator.
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Vary"] = "Authorization"
+
+
+router = APIRouter(dependencies=[Depends(_private_response)])
 
 
 @router.get("", response_model=NewsListOut)
-def list_news(
-    source_id: int | None = Query(None, ge=1, description="Фильтр по источнику"),
-    search: str | None = Query(None, max_length=200, description="Поиск по заголовку и описанию"),
-    limit: int = Query(20, ge=1, le=100, description="Размер страницы"),
-    offset: int = Query(0, ge=0, description="Смещение"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> NewsListOut:
-    """Лента новостей текущего пользователя (свежие первыми), без скрытых записей."""
-    try:
-        items, total = news_service.get_news_feed(
-            db,
-            current_user.id,
-            source_id=source_id,
-            search=search,
-            limit=limit,
-            offset=offset,
-        )
-    except SourceNotFoundError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("[ERROR] Не удалось получить ленту новостей пользователя %s", current_user.id)
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Не удалось получить ленту новостей") from exc
-    return NewsListOut(
-        items=[NewsItemOut.model_validate(item) for item in items],
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
+def list_news(source_id: int | None = Query(None, ge=1), search: str | None = Query(None, max_length=200),
+              category: Category | None = None, limit: int = Query(20, ge=1, le=100),
+              offset: int = Query(0, ge=0), db: Session = Depends(get_db),
+              viewer: User | None = Depends(optional_viewer)):
+    return news_service.page(db, viewer, source_id=source_id, search=search, category=category,
+                             limit=limit, offset=offset)
+
+
+@router.get("/sources", response_model=list[FeedSource])
+def sources(skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100),
+            db: Session = Depends(get_db), viewer: User | None = Depends(optional_viewer)):
+    return news_service.visible_sources(db, viewer, skip, limit)
 
 
 @router.get("/hidden", response_model=NewsListOut)
-def list_hidden_news(
-    limit: int = Query(20, ge=1, le=100, description="Размер страницы"),
-    offset: int = Query(0, ge=0, description="Смещение"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> NewsListOut:
-    """Новости, скрытые текущим пользователем (чтобы вернуть их в ленту)."""
-    try:
-        items, total = news_service.get_hidden_news(
-            db, current_user.id, limit=limit, offset=offset
-        )
-    except Exception as exc:
-        logger.exception("[ERROR] Не удалось получить скрытые новости пользователя %s", current_user.id)
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Не удалось получить скрытые новости") from exc
-    return NewsListOut(
-        items=[NewsItemOut.model_validate(item) for item in items],
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
+def hidden(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
+           db: Session = Depends(get_db), moderator: User = Depends(require_moderator)):
+    return news_service.page(db, moderator, hidden=True, limit=limit, offset=offset)
 
 
-@router.post("/{news_id}/hide", status_code=status.HTTP_204_NO_CONTENT)
-def hide_news(
-    news_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> Response:
-    """Скрыть новость из ленты текущего пользователя (повторный вызов безопасен)."""
-    try:
-        news_service.hide_news(db, current_user.id, news_id)
-    except NewsNotFoundError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("[ERROR] Не удалось скрыть новость %s для пользователя %s", news_id, current_user.id)
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Не удалось скрыть новость") from exc
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+@router.get("/{news_id}", response_model=NewsItemOut)
+def rss_detail(news_id: int = Path(ge=1), db: Session = Depends(get_db),
+               viewer: User | None = Depends(optional_viewer)):
+    return news_service.detail(db, viewer, "rss", news_id)
 
 
-@router.delete("/{news_id}/hide", status_code=status.HTTP_204_NO_CONTENT)
-def unhide_news(
-    news_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> Response:
-    """Вернуть скрытую новость в ленту текущего пользователя."""
-    try:
-        news_service.unhide_news(db, current_user.id, news_id)
-    except NewsNotFoundError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("[ERROR] Не удалось восстановить новость %s для пользователя %s", news_id, current_user.id)
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Не удалось восстановить новость") from exc
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+@router.get("/posts/{post_id}", response_model=NewsItemOut)
+def post_detail(post_id: int = Path(ge=1), db: Session = Depends(get_db),
+                viewer: User | None = Depends(optional_viewer)):
+    return news_service.detail(db, viewer, "post", post_id)
+
+
+def _moderate(kind, hide):
+    def action(item_id: int = Path(ge=1), db: Session = Depends(get_db),
+               moderator: User = Depends(require_moderator)) -> Response:
+        news_service.moderate(db, kind, item_id, hide)
+        return Response(status_code=204)
+    return action
+
+
+for kind, path in (("rss", "/{item_id}/hide"), ("post", "/posts/{item_id}/hide")):
+    for hide, method in ((True, "POST"), (False, "DELETE")):
+        router.add_api_route(path, _moderate(kind, hide), methods=[method], status_code=204,
+                             name=f"{'hide' if hide else 'restore'}_{kind}")
+
+
+def _permanent(kind):
+    def action(item_id: int = Path(ge=1), db: Session = Depends(get_db),
+               moderator: User = Depends(require_moderator)) -> Response:
+        news_service.permanent_delete(db, kind, item_id)
+        return Response(status_code=204)
+    return action
+
+
+for kind, path in (("rss", "/{item_id}/permanent"), ("post", "/posts/{item_id}/permanent")):
+    router.add_api_route(path, _permanent(kind), methods=["DELETE"], status_code=204,
+                         name=f"permanent_delete_{kind}")

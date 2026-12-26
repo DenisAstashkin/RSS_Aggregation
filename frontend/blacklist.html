@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/blacklist.css">
     <link rel="stylesheet" href="css/admin-menu.css">
     <link rel="stylesheet" href="css/header.css">
+    <link rel="stylesheet" href="css/admin-pagination.css">
 </head>
 <body>
 <div class="page-wrapper">
@@ -41,7 +42,7 @@
         </div>
     </header>
 
-    <main class="layout-grid admin-layout">
+    <main class="layout-grid admin-layout blacklist-layout">
         <!-- Боковая панель -->
         <aside class="admin-sidebar">
         <nav aria-label="Разделы админ-панели">
@@ -56,12 +57,12 @@
         <!-- Контентная часть -->
         <section class="admin-content admin-main">
             <nav class="breadcrumbs" aria-label="Хлебные крошки">
-                <a href="#">Админ-панель</a> / <span>Модерация</span>
+                <a href="moderator.html">Админ-панель</a> / <span>Скрытые новости (Черный список)</span>
             </nav>
 
             <div class="page-header">
                 <h1>Скрытые новости (Черный список)</h1>
-                <p class="subtitle">Здесь собраны новости, которые вы скрыли из своей ленты.</p>
+                <p class="subtitle">Здесь собраны новости, скрытые модераторами из всех лент.</p>
             </div>
 
             <!-- Баннер-предупреждение -->
@@ -71,7 +72,7 @@
                 </div>
                 <div class="banner-text">
                     <h3>Защита от повторного появления новостей</h3>
-                    <p>Скрытые материалы сохраняются в черном списке и не появляются повторно при автоматическом или ручном обновлении RSS-лент. Вернуть новость в свою ленту можно вручную.</p>
+                    <p>Скрытые материалы сохраняются в черном списке и не появляются повторно при автоматическом или ручном обновлении RSS-лент. Модератор может вернуть новость в доступные читателям ленты.</p>
                 </div>
             </div>
 
@@ -87,11 +88,11 @@
                         <img src="assets/icons/search.svg" alt="">
                         <input type="text" placeholder="Поиск по заголовку новости">
                     </div>
-                    <select class="filter-select">
-                        <option>Все источники</option>
+                    <select class="filter-select" aria-label="Источник">
+                        <option value="">Все источники</option>
 
                     </select>
-                    <select class="filter-select">
+                    <select class="filter-select" aria-label="Дата скрытия">
                         <option>За всё время</option>
                         <option>За последнюю неделю</option>
                     </select>
@@ -107,7 +108,9 @@
                         <button class="btn btn-primary" type="button">
                             <img src="assets/icons/refresh.svg" alt="Восстановить"> Восстановить в ленту
                         </button>
-
+                        <button class="btn btn-danger" type="button" id="delete-permanent" disabled>
+                            <img src="assets/icons/trash.svg" alt=""> Удалить навсегда
+                        </button>
                     </div>
                 </div>
 
@@ -116,7 +119,7 @@
                         <thead>
                             <tr>
                                 <th class="col-checkbox"><input type="checkbox" id="select-all"></th>
-                                <th>Дата публикации <img src="assets/icons/chevron-down.svg" class="sort-icon" width="12" height="12"></th>
+                                <th>Дата скрытия <img src="assets/icons/chevron-down.svg" class="sort-icon" width="12" height="12"></th>
                                 <th>Источник</th>
                                 <th>Заголовок новости</th>
                                 <th class="text-right">Действия</th>
@@ -126,19 +129,28 @@
                         <template id="hidden-item">
                             <tr>
                                 <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="date-main"></td>
-                                <td class="source-name"></td>
+                                <td><span class="date-main"></span><span class="date-time"></span></td>
+                                <td><div class="hidden-source"><span class="source-icon"></span><span class="source-name"></span></div></td>
                                 <td class="title-cell"><a target="_blank" rel="noopener noreferrer"></a></td>
                                 <td class="text-right"><button class="btn btn-outline">Восстановить</button></td>
                             </tr>
                         </template>
                     </table>
                 </div>
+                <footer class="blacklist-footer"><span id="blacklist-total"></span><nav class="pager" id="blacklist-pager" aria-label="Страницы скрытых материалов"></nav></footer>
             </div>
         </section>
     </main>
 </div>
 
+<dialog id="permanent-dialog" aria-labelledby="permanent-title">
+    <h2 id="permanent-title">Удалить материалы навсегда?</h2>
+    <p id="permanent-description"></p>
+    <p>Содержимое будет удалено, а повторный импорт этой RSS-новости заблокирован. Восстановление невозможно.</p>
+    <label><input id="permanent-confirm-check" type="checkbox"> Я понимаю, что удаление необратимо.</label>
+    <footer><button class="btn btn-outline" type="button" id="permanent-cancel" autofocus>Отмена</button><button class="btn btn-danger" type="button" id="permanent-confirm" disabled>Удалить навсегда</button></footer>
+</dialog>
+<script src="js/admin-pagination.js" defer></script>
 <script src="js/api.js" defer></script>
 <script src="js/news.js" defer></script>
 <script src="js/blacklist.js" defer></script>

@@ -12,6 +12,16 @@ const htmlFiles = fs.readdirSync(__dirname)
   }, {});
 
 export default defineConfig({
+  server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
+  plugins: [{
+    name: 'ship-classic-scripts',
+    generateBundle() {
+      for (const name of fs.readdirSync(resolve(__dirname, 'js')).filter(p => p.endsWith('.js'))) {
+        this.emitFile({ type: 'asset', fileName: 'js/' + name,
+          source: fs.readFileSync(resolve(__dirname, 'js', name), 'utf8') });
+      }
+    },
+  }],
   build: {
     rollupOptions: {
       input: htmlFiles,

@@ -47,6 +47,23 @@ class NewsItem(Base):
 Index("ix_news_items_published_at", NewsItem.published_at.desc())
 
 
+class GlobalHiddenRSS(Base):
+    """A feed GUID is shared across subscriptions, independent of database item IDs."""
+
+    __tablename__ = "global_hidden_rss"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    feed_url: Mapped[str] = mapped_column(Text, nullable=False)
+    external_id: Mapped[str] = mapped_column(String(512), nullable=False, index=True)
+    link: Mapped[str | None] = mapped_column(Text, nullable=True)
+    hidden_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class DeletedRSS(Base):
+    """Only hashed identities are retained to prohibit re-import."""
+    __tablename__ = "deleted_rss"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+
 class HiddenNews(Base):
     """Скрытая пользователем новость, чтобы она не возвращалась при повторном парсинге (таблица hidden_news)."""
 

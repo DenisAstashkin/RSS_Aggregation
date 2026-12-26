@@ -111,7 +111,11 @@ def _safe_get_poll_state(source_id: int) -> Optional[dict[str, Any]]:
     return prev_state
 
 
-def process_source(db: Session, source: Source) -> tuple[int, bool]:
+class PollBusy(Exception):
+    """Another worker holds the source lock (or cache is unavailable)."""
+
+
+def process_source(db: Session, source: Source, *, manual: bool = False) -> tuple[int, bool]:
     """Опрашивает один активный RSS/Atom-источник с блокировкой через Redis.
 
     Блокировка гарантирует, что два экземпляра воркера не опрашивают один
@@ -146,10 +150,11 @@ def process_source(db: Session, source: Source) -> tuple[int, bool]:
         return 0, True
 
     if not lock_acquired:
+        if manual:
+            raise PollBusy()
         logger.info(
-            "[INFO] Источник id=%s (%s) пропущен: блокировка '%s' уже занята или Redis недоступен",
+            "[INFO] Источник id=%s пропущен: блокировка '%s' уже занята или Redis недоступен",
             source_id,
-            source_url,
             lock_key,
         )
         return 0, False
@@ -167,20 +172,17 @@ def process_source(db: Session, source: Source) -> tuple[int, bool]:
         try:
             items: list[ParsedItem] = fetch_and_parse(source_url, timeout=FETCH_TIMEOUT_SECONDS)
             logger.info(
-                "[INFO] Загружено %d записей из источника id=%s (%s)",
+                "[INFO] Загружено %d записей из источника id=%s",
                 len(items),
                 source_id,
-                source_url,
             )
         except FeedError as exc:
             had_error = True
             logger.error(
-                "[ERROR] [%d] Ошибка парсинга ленты источника id=%s (%s): %s",
+                "[ERROR] [%d] Ошибка парсинга ленты источника id=%s: %s",
                 ERR_INVALID_DATA,
                 source_id,
-                source_url,
-                exc,
-                exc_info=True,
+                type(exc).__name__,
             )
             error_state: dict[str, Any] = {
                 "status": "error",
@@ -194,12 +196,10 @@ def process_source(db: Session, source: Source) -> tuple[int, bool]:
         except Exception as exc:
             had_error = True
             logger.error(
-                "[ERROR] [%d] Непредвиденная ошибка загрузки источника id=%s (%s): %s",
+                "[ERROR] [%d] Непредвиденная ошибка загрузки источника id=%s: %s",
                 ERR_REMOTE_UNAVAILABLE,
                 source_id,
-                source_url,
-                exc,
-                exc_info=True,
+                type(exc).__name__,
             )
             unexpected_state: dict[str, Any] = {
                 "status": "error",
@@ -216,12 +216,12 @@ def process_source(db: Session, source: Source) -> tuple[int, bool]:
         try:
             new_items_count = save_new_items(db, source_id, items)
             source.last_parsed_at = polled_at
+            source.last_poll_failed = False
             db.commit()
             logger.info(
-                "[INFO] Сохранено %d новых записей для источника id=%s (%s)",
+                "[INFO] Сохранено %d новых записей для источника id=%s",
                 new_items_count,
                 source_id,
-                source_url,
             )
         except SQLAlchemyError as exc:
             had_error = True
@@ -275,6 +275,12 @@ def process_source(db: Session, source: Source) -> tuple[int, bool]:
         _safe_set_poll_state(source_id, success_state)
         return new_items_count, had_error
     finally:
+        if had_error and isinstance(source, Source):
+            try:
+                source.last_poll_failed = True
+                db.commit()
+            except SQLAlchemyError:
+                db.rollback()
         # Гарантированно освобождаем блокировку Redis вне зависимости от исхода обработки
         try:
             release_lock(lock_key)

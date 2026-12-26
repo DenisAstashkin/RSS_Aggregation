@@ -1,6 +1,12 @@
 """Download RSS/Atom feeds and store newly discovered items in PostgreSQL."""
 
 import hashlib
+import http.client
+import ipaddress
+import socket
+import ssl
+import time
+from app.services.rss_identity import entry_keys, lock_feed
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -85,16 +91,114 @@ def _parse_entry(entry: feedparser.FeedParserDict, base_url: str, *, is_atom: bo
     )
 
 
+MAX_FEED_BYTES = 2 * 1024 * 1024
+MAX_REDIRECTS = 4
+
+
+def _resolve_public_ips(host: str, port: int) -> list[str]:
+    """Resolve once, reject mixed private/public DNS answers, return numerical peers."""
+    results = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    addresses = list(dict.fromkeys(info[4][0] for info in results))
+    if not addresses:
+        raise ValueError("No feed host")
+    for address in addresses:
+        ip = ipaddress.ip_address(address)
+        if (not ip.is_global or ip.is_multicast or ip.is_reserved or ip.is_loopback
+                or ip.is_link_local or (isinstance(ip, ipaddress.IPv6Address)
+                    and (ip.ipv4_mapped is not None or ip.sixtofour is not None
+                         or ip.teredo is not None or ip.scope_id is not None
+                         or ip in ipaddress.IPv6Network("64:ff9b::/96")
+                         or ip in ipaddress.IPv6Network("64:ff9b:1::/48")))):
+            raise ValueError("Feed host must use a public IP address")
+    return addresses
+
+
+def _download_feed(url: str, timeout: int) -> httpx.Response:
+    """Pinned TCP peers, original Host/TLS name, per-hop validation, no proxy or DNS rebinding."""
+    target = httpx.URL(url)
+    deadline = time.monotonic() + timeout
+    for hop in range(MAX_REDIRECTS + 1):
+        if target.scheme not in {"http", "https"} or not target.host or target.username or target.password:
+            raise ValueError("Expected HTTP(S) without embedded credentials")
+        host = target.raw_host.decode("ascii")
+        port = target.port or (443 if target.scheme == "https" else 80)
+        peers = _resolve_public_ips(host, port)
+        # No system proxy; connect directly to one of the exact addresses already checked.
+        conn = http.client.HTTPConnection(host, port)
+        peer = None
+        response = None
+        try:
+            for address in peers:
+                remaining = deadline-time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Feed timeout")
+                ipv6 = ":" in address
+                candidate = socket.socket(socket.AF_INET6 if ipv6 else socket.AF_INET, socket.SOCK_STREAM)
+                try:
+                    candidate.settimeout(remaining)
+                    candidate.connect((address, port, 0, 0) if ipv6 else (address,port))
+                    if target.scheme == "https":
+                        candidate = ssl.create_default_context().wrap_socket(candidate, server_hostname=host)
+                    peer = candidate
+                    break
+                except (OSError, ssl.SSLError):
+                    candidate.close()
+            if peer is None:
+                raise OSError("Cannot connect to feed host")
+            conn.sock = peer
+            conn.request("GET", target.raw_path.decode("ascii"), headers={
+                "Host": target.netloc.decode("ascii"), "User-Agent": "UniversityRSS/1.0",
+                "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.1",
+                "Accept-Encoding": "identity", "Connection":"close",
+            })
+            # getresponse() closes conn.sock on HTTP/1.0 / Connection: close.
+            # We own this one pinned socket and the response until the bounded read completes.
+            response = http.client.HTTPResponse(peer)
+            response.begin()
+            if response.status in (301,302,303,307,308):
+                location = response.getheader("Location")
+                if not location or hop == MAX_REDIRECTS:
+                    raise ValueError("Too many or invalid feed redirects")
+                target = target.join(location)
+                continue
+            if response.getheader("Content-Encoding","identity").lower() not in ("identity",""):
+                raise ValueError("Unsupported feed encoding")
+            declared = response.getheader("Content-Length")
+            if declared and int(declared)>MAX_FEED_BYTES:
+                raise ValueError("Feed is too large")
+            chunks = bytearray()
+            while len(chunks)<=MAX_FEED_BYTES:
+                remaining = deadline-time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Feed timeout")
+                peer.settimeout(remaining)
+                chunk=response.read1(min(65536,MAX_FEED_BYTES+1-len(chunks)))
+                if not chunk:
+                    break
+                chunks.extend(chunk)
+            if len(chunks)>MAX_FEED_BYTES:
+                raise ValueError("Feed is too large")
+            return httpx.Response(response.status, headers=dict(response.getheaders()), content=bytes(chunks),
+                                  request=httpx.Request("GET",target))
+        finally:
+            if response is not None:
+                response.close()
+            conn.close()
+            if peer is not None:
+                peer.close()
+    raise ValueError("Too many redirects")
+
+
 def fetch_and_parse(url: str, timeout: int = 10) -> list[ParsedItem]:
     """Fetch over HTTP(S). Resolve article links against the final response URL."""
     try:
-        response: httpx.Response = httpx.get(url, timeout=timeout, follow_redirects=True)
+        response: httpx.Response = _download_feed(url, timeout)
         response.raise_for_status()
         logger.info("[INFO] Downloaded feed host=%s bytes=%d", response.url.host, len(response.content))
     except (httpx.InvalidURL, httpx.UnsupportedProtocol, httpx.DecodingError, ValueError) as error:
         logger.error("[ERROR] Invalid feed request or response code=1002 error=%s", type(error).__name__)
         raise FeedError("Could not download the feed") from error
-    except httpx.HTTPError as error:
+    except (httpx.HTTPError, OSError, http.client.HTTPException) as error:
         logger.error("[ERROR] Feed download failed code=1001 error=%s", type(error).__name__)
         raise FeedError("Could not download the feed") from error
 
@@ -166,12 +270,18 @@ def save_new_items(db: Session, source_id: int, items: list[ParsedItem]) -> int:
     try:
         db.connection()
         error_code = 2003
+        url = db.execute(text("SELECT url FROM sources WHERE id = :source_id"), {"source_id": source_id}).scalar_one()
+        lock_feed(db, url)
         # The migration makes only (source_id, external_id) unique. Serialize
         # polls of this source so a changed GUID cannot race a matching link.
         db.execute(
             text("SELECT id FROM sources WHERE id = :source_id FOR NO KEY UPDATE"),
             {"source_id": source_id},
         ).scalar_one()
+        # The same feed lock also protects moderation's irreversible transaction.
+        tombstones = {key for identity, link, _ in candidates for key in entry_keys(url, identity, link)}
+        blocked = set(db.execute(text("SELECT key FROM deleted_rss WHERE key = ANY(:keys)"),
+                                 {"keys": list(tombstones)}).scalars().all())
         existing: Sequence[RowMapping] = db.execute(
             text("""
                 SELECT external_id, link FROM news_items WHERE source_id = :source_id
@@ -189,7 +299,7 @@ def save_new_items(db: Session, source_id: int, items: list[ParsedItem]) -> int:
         rows: list[dict[str, object]] = []
         polled_at: datetime = datetime.now(UTC)
         for identity, link, item in candidates:
-            if not identity or identity in ids or (link and link in links):
+            if not identity or identity in ids or (link and link in links) or entry_keys(url, identity, link) & blocked:
                 continue
             rows.append({
                 "source_id": source_id,
